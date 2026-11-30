@@ -1,5 +1,5 @@
-import { listRecords } from '@/lib/server';
-import type { RouteIndex } from '@/lib/route-index';
+import { listRecords, siteSettings } from '@/lib/server';
+import { disabledSections, type RouteIndex } from '@/lib/route-index';
 export const dynamic = 'force-dynamic';
 
 /**
@@ -39,6 +39,7 @@ export async function GET() {
         to: String(r.data.to),
         ...(r.data.code ? { code: String(r.data.code) } : {}),
       })),
+    disabled: disabledSections(await siteSettings()),
   };
   return Response.json(body, {
     headers: { 'Cache-Control': 'no-store', 'X-Robots-Tag': 'noindex, nofollow' },

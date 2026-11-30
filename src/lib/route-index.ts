@@ -18,7 +18,25 @@ export type RouteIndex = {
   redirects: string[];
   /** Published CMS redirect rules, applied by the proxy (src/lib/redirects.ts). */
   rules?: { from: string; to: string; code?: string }[];
+  /** Code-rendered sections switched off in site settings (see TOGGLEABLE_SECTIONS). */
+  disabled?: string[];
 };
+
+/**
+ * Code routes a site setting can switch off. The pages call notFound() when off, which streams as
+ * a 200 soft 404, so the proxy must know: these sections always consult the index.
+ */
+export const TOGGLEABLE_SECTIONS = new Set(['labs', 'careers', 'research', 'sample-report']);
+
+/** Which toggleable sections the settings switch off. Labs is opt-in; the rest are opt-out. */
+export function disabledSections(settings: Record<string, unknown>): string[] {
+  return [
+    !settings.labs_enabled && 'labs',
+    settings.careers_enabled === false && 'careers',
+    settings.research_enabled === false && 'research',
+    settings.sample_report_enabled === false && 'sample-report',
+  ].filter((x): x is string => !!x);
+}
 
 export const DETAIL_SECTIONS = [
   'services',
@@ -99,6 +117,7 @@ export function classifyPath(
   if (isKnownFile('/' + segments.join('/'))) return 'ok';
   if (raw.length > 2) return 'missing';
   const [section, slug] = segments;
+  if (index.disabled?.includes(section)) return 'missing';
   if (segments.length === 1)
     return CODE_ROUTES.has(section) || index.pages.includes(section) ? 'ok' : 'missing';
   if (!DETAIL_SECTIONS.includes(section)) return 'missing';

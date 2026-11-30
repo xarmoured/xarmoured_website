@@ -4,7 +4,9 @@ import { describe, expect, it } from 'vitest';
 import {
   APP_FILE_ROUTES,
   PUBLIC_FILES,
+  TOGGLEABLE_SECTIONS,
   classifyPath,
+  disabledSections,
   type RouteIndex,
 } from '../src/lib/route-index';
 
@@ -124,5 +126,35 @@ describe('known file lists match what the app serves', () => {
       .map((name) => `/${name}`);
     expect([...APP_FILE_ROUTES].sort()).toEqual(routes.sort());
     for (const r of routes) expect(c(r), r).toBe('ok');
+  });
+});
+
+describe('sections switched off in settings', () => {
+  it('labs is opt-in; careers, research and the sample report are opt-out', () => {
+    expect(disabledSections({})).toEqual(['labs']);
+    expect(disabledSections({ labs_enabled: true })).toEqual([]);
+    expect(
+      disabledSections({
+        labs_enabled: true,
+        careers_enabled: false,
+        research_enabled: false,
+        sample_report_enabled: false,
+      })
+    ).toEqual(['careers', 'research', 'sample-report']);
+    for (const s of disabledSections({ careers_enabled: false, research_enabled: false }))
+      expect(TOGGLEABLE_SECTIONS.has(s)).toBe(true);
+  });
+
+  it('a disabled section and its detail pages are a real 404, not a soft one', () => {
+    const off = { ...index, disabled: ['labs', 'careers'] };
+    expect(classifyPath('/labs', off)).toBe('missing');
+    expect(classifyPath('/careers', off)).toBe('missing');
+    expect(classifyPath('/careers/security-engineer', off)).toBe('missing');
+    expect(classifyPath('/careers/general', off)).toBe('missing');
+    // Other sections are unaffected, and previews still pass.
+    expect(classifyPath('/research', off)).toBe('ok');
+    expect(classifyPath('/labs', off, { preview: true })).toBe('ok');
+    // With labs switched on it resolves as before.
+    expect(classifyPath('/labs', { ...index, disabled: [] })).toBe('ok');
   });
 });
