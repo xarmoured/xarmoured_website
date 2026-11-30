@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import { ArrowUpRight, ArrowRight, FileCheck2 } from 'lucide-react';
-import { Reveal, ButtonLink } from '@/components/ui';
+import { ButtonLink } from '@/components/ui';
 import { AttackDiagram } from '@/components/attack-diagram';
 import { ProcessTimeline } from '@/components/public-experiences';
 import { listRecords, requireUser, getRecord, siteSettings, isDemo } from '@/lib/server';

@@ -28,3 +28,4 @@ To do: three Lighthouse mobile runs per route (median) for `/`, `/services`, one
 | Date | Commit | Change | Measured |
 |---|---|---|---|
 | | | 1.1–1.3: cached public data layer, tag invalidation, proxy auth only on admin paths | Measure on staging after deploy |
+| 30 Nov 2026 | see PR | 1.4–1.5: CSS split per area, framer-motion off public pages | Local `next build` + `next start`, no throttling. First-view assets, gzip -9: public routes (`/`, `/services`, `/research`) CSS 23,410 → 13,602 B, JS 227,670 → 186,999 B (10 → 9 chunks, 3 → 0 containing framer-motion). `/admin/login` CSS 23,410 → 13,909 B, JS 219,156 → 219,005 B. Still above the 90 KB JS budget; 1.6 (server header and footer) is next |

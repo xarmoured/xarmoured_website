@@ -10,7 +10,7 @@ import {
   requireUser,
   configured,
 } from '@/lib/server';
-import { ButtonLink, Reveal, ServiceIcon, Status } from '@/components/ui';
+import { ButtonLink, ServiceIcon, Status } from '@/components/ui';
 import { Markdown } from '@/components/markdown';
 import { SubmissionForm } from '@/components/submission-form';
 import { ProcessTimeline, ReportPreview, PublicationList } from '@/components/public-experiences';
@@ -134,11 +134,11 @@ export default async function PublicPage({
   const redir = redirects.find((r) => r.data.from === `/${path.join('/')}`);
   if (redir) redirect(redir.data.to);
   const intro = (eyebrow: string, title: string, description: string) => (
-    <Reveal className="page-intro">
+    <div className="page-intro">
       <span className="eyebrow">{eyebrow}</span>
       <h1>{title}</h1>
       <p>{description}</p>
-    </Reveal>
+    </div>
   );
   if (section === 'protocol' || section === 'partners') {
     const page = await getRecord('pages', section, !previewPage);

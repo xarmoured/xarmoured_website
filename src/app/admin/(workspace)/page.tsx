@@ -12,7 +12,8 @@ import {
 } from 'lucide-react';
 import { listRecords, requireUser, siteSettings, dashboardCounts } from '@/lib/server';
 import { can, type RecordData } from '@/lib/modules';
-import { Status, Reveal } from '@/components/ui';
+import { Status } from '@/components/ui';
+import { Reveal } from '@/components/motion';
 export default async function Dashboard() {
   const user = await requireUser();
   const read = async (m: string): Promise<RecordData[]> =>
