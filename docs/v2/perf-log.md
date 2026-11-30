@@ -47,3 +47,26 @@ To do: three Lighthouse mobile runs per route (median) for `/`, `/services`, one
 | 30 Nov 2026 | see PR | 3.1: v2 homepage behind the flag | Local `next build` + `next start` (demo data), gzip -9. `/` with the flag on: CSS 17,731 B, JS 187,940 B (9 chunks; the hero controller is the only new client code), HTML 10,822 B. Flag off: CSS 17,478 B (the scoped v2 rules ship but match nothing), JS 187,918 B, HTML 9,304 B. JS is still over the 90 KB budget because of the framework chunks and the v1 header islands |
 | 30 Nov 2026 | see PR | 3.2–3.8: inner pages, header and footer behind the flag | Local `next build` + `next start` (demo data), flag on, gzip -9. `/`: CSS 21,666 B (budget 25 KB), JS 186,997 B, HTML 11,697 B. The v2 rules ship with the flag off too, matching nothing |
 
+## Lab comparison, v1 against v2 (30 Nov 2026)
+
+- **Environment:** local `next build` + `next start` on Windows, main at `b08b6cd` (all of Phase 3 merged), built once with the design flag off (v1) and once on (v2). No CMS data: production mode has no demo data, so both builds render their fallback content. Same machine, same run, so the two columns compare; the absolute numbers are not field numbers.
+- **Tool:** Lighthouse 12.8.2, mobile preset with simulated throttling, performance category only, Edge headless. Three runs per route, median shown.
+
+| Route | Score v1 → v2 | FCP v1 → v2 | LCP v1 → v2 | TBT v1 → v2 | CLS v1 → v2 | Fonts v1 → v2 | Total v1 → v2 |
+|---|---|---|---|---|---|---|---|
+| `/` | 95 → 93 | 1.54 → 1.85 s | 2.54 → 2.95 s | 125 → 135 ms | 0.081 → 0.004 | 62 → 88 KB | 256 → 284 KB |
+| `/services` | 96 → 92 | 1.52 → 1.54 s | 2.50 → 2.74 s | 107 → 210 ms | 0.000 → 0.000 | 62 → 73 KB | 248 → 259 KB |
+| `/research` | 96 → 94 | 1.52 → 1.55 s | 2.50 → 2.69 s | 109 → 114 ms | 0.015 → 0.000 | 62 → 73 KB | 245 → 268 KB |
+| `/assessment` | 90 → 89 | 1.53 → 1.54 s | 3.01 → 3.36 s | 217 → 185 ms | 0.005 → 0.000 | 62 → 88 KB | 300 → 328 KB |
+
+JavaScript (148 KB on content pages, 201 KB on `/assessment`) and CSS (22 KB) are the same in both builds, and TTFB is about 0.46 s in both.
+
+**What it shows.** v2 removes layout shift (the homepage goes from 0.081 to 0.004, inside the 0.05 budget) and costs 0.2 to 0.4 s of LCP. On every route the LCP element is text (the homepage lead paragraph, a page heading), and almost all of its time is render delay that ends when the web font arrives: v1 waits for one 47 KB Inter variable file, v2 for three Fira files of about 25 KB each fetched together. Neither design meets the 1.8 s LCP budget under this lab throttling; the budget is a field (p75) number, so this needs the staging and field measurement before any conclusion.
+
+**Options to close the gap, in order of cost** (not done; each changes what visitors see and should be decided, then measured the same way):
+1. Load Fira 600 without preloading. F6 asked for this; next/font preloads per family, so it means declaring 600 as a separate `localFont` call and checking that the weight still matches.
+2. `display: 'optional'` for Fira: the first paint is final (best LCP and CLS), but a first visit on a slow connection may show the fallback face for that page view.
+3. Serve the three weights as one variable Fira file if a latin subset of the variable font comes in under the three static files.
+
+Also measured but separate from the design: the TBT and the 148 KB of JavaScript are framework and header-island code that both builds share (see 1.6 above); the 90 KB JS budget needs work outside the visual layer.
+
