@@ -53,6 +53,29 @@ const CODE_ROUTES = new Set([
 
 const SKIP = ['/admin', '/api', '/auth', '/_next', '/.well-known'];
 
+/** Files served from `public/`. tests/routing.test.ts keeps this list equal to the folder. */
+export const PUBLIC_FILES = ['/logo.png', '/og-image.jpg'];
+
+/**
+ * File-like routes rendered by src/app: route handlers and metadata files (icons). Exact, so a
+ * removed icon 404s instead of rendering a page. tests/routing.test.ts keeps it equal to src/app.
+ */
+export const APP_FILE_ROUTES = [
+  '/apple-icon.png',
+  '/favicon.ico',
+  '/icon.svg',
+  '/llms.txt',
+  '/robots.txt',
+  '/sitemap.xml',
+];
+
+const FILES = new Set([...PUBLIC_FILES, ...APP_FILE_ROUTES]);
+
+/** True for paths that name a real file the app serves. */
+export function isKnownFile(path: string): boolean {
+  return FILES.has(path);
+}
+
 export function classifyPath(
   pathname: string,
   index: RouteIndex,
@@ -63,16 +86,18 @@ export function classifyPath(
   if (path === '/') return 'ok';
   if (SKIP.some((p) => path === p || path.startsWith(p + '/'))) return 'ok';
   const raw = path.split('/').filter(Boolean);
-  // Static assets and files (robots.txt, sitemap.xml, images) are not page routes.
-  if (raw[raw.length - 1].includes('.')) return 'ok';
   if (index.redirects.includes(path)) return 'ok';
-  if (raw.length > 2) return 'missing';
   let segments: string[];
   try {
     segments = raw.map(decodeURIComponent);
   } catch {
     return 'missing';
   }
+  // Real files (public/, robots.txt, icons) are fine. Any other dotted path is not waved
+  // through as "a file": it must resolve like a page, or it is a real 404 rather than a 200
+  // page titled after the filename. CMS and detail slugs that contain a dot still resolve below.
+  if (isKnownFile('/' + segments.join('/'))) return 'ok';
+  if (raw.length > 2) return 'missing';
   const [section, slug] = segments;
   if (segments.length === 1)
     return CODE_ROUTES.has(section) || index.pages.includes(section) ? 'ok' : 'missing';
