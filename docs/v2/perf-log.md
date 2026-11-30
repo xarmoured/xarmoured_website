@@ -45,3 +45,5 @@ To do: three Lighthouse mobile runs per route (median) for `/`, `/services`, one
 | Date | Commit | Change | Measured |
 |---|---|---|---|
 | 30 Nov 2026 | see PR | 3.1: v2 homepage behind the flag | Local `next build` + `next start` (demo data), gzip -9. `/` with the flag on: CSS 17,731 B, JS 187,940 B (9 chunks; the hero controller is the only new client code), HTML 10,822 B. Flag off: CSS 17,478 B (the scoped v2 rules ship but match nothing), JS 187,918 B, HTML 9,304 B. JS is still over the 90 KB budget because of the framework chunks and the v1 header islands |
+| 30 Nov 2026 | see PR | 3.2–3.8: inner pages, header and footer behind the flag | Local `next build` + `next start` (demo data), flag on, gzip -9. `/`: CSS 21,666 B (budget 25 KB), JS 186,997 B, HTML 11,697 B. The v2 rules ship with the flag off too, matching nothing |
+
