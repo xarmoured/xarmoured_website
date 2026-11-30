@@ -38,3 +38,10 @@ To do: three Lighthouse mobile runs per route (median) for `/`, `/services`, one
 | 30 Nov 2026 | see PR | 2.2: Fira Sans through next/font behind the flag | Local `next build` + `next start` (demo data), gzip -9, Edge. **Flag off:** no Fira module in the build, no font preloads, fetched fonts unchanged (Inter latin 48,256 B + Plex 400 latin 14,708 B); public CSS 14,284 → 14,397 B, JS 187,056 B. **Flag on:** Fira 400/600/800 preloaded and fetched (23,872 + 24,844 + 25,048 B) plus Plex, no Inter: 88,472 B of fonts, inside the 100 KB budget; public CSS 14,649 B, JS 187,154 B. Preloads verified with the Windows manifest bug patched locally (see 05, F6) |
 | 30 Nov 2026 | see PR | 2.3: BrandMark SVG, icon set from one source | Files: `icon.png` 132,854 B → `icon.svg` 338 B; `apple-icon.png` 19,455 → 2,313 B; `favicon.ico` 10,669 → 1,932 B; `logo.png` 132,854 → 4,189 B; `Bold Orange X Octagon Logo.png` (658,313 B) removed. Every page's first view requests the favicon or SVG icon, so the saving applies site-wide |
 | 30 Nov 2026 | see PR | 2.4: v2 primitives and their CSS | Local `next build` + `next start` (demo data), flag off, gzip -9. Public CSS 15,293 B (the v2 rules ship with the flag off too, matching nothing; inside the 25 KB budget). JS 187,444 B. No page renders the primitives yet |
+
+## Phase 3
+
+| Date | Commit | Change | Measured |
+|---|---|---|---|
+| 30 Nov 2026 | see PR | 3.1: v2 homepage behind the flag | Local `next build` + `next start` (demo data), gzip -9. `/` with the flag on: CSS 17,731 B, JS 187,940 B (9 chunks; the hero controller is the only new client code), HTML 10,822 B. Flag off: CSS 17,478 B (the scoped v2 rules ship but match nothing), JS 187,918 B, HTML 9,304 B. JS is still over the 90 KB budget because of the framework chunks and the v1 header islands |
+

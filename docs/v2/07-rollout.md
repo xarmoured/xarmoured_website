@@ -56,6 +56,11 @@ Each page PR includes before and after screenshots in both themes at 390 and 144
 
 SEO rides along with every Phase 3 page PR: apply the content standard and per-PR checklist in [08-seo-aeo.md](08-seo-aeo.md), fix the title suffix (S7) and `og:type` (S10) when `seo.tsx` is first touched, and the structured-data changes when the page that carries them is rebuilt. Remove the public `loading.tsx` once pages are cached (S12).
 
+> **3.1 Homepage done (behind the flag).** `src/components/v2/home.tsx`, rendered by `src/app/(public)/page.tsx` when the flag is on, with `AttackPath` (server SVG in its final state plus `attack-path-controller.tsx`, which plays the sequence once and wires the stepper), `ProcessRail` and `FindingCard`. Styles in `src/styles/v2-home.css`. Checked on a flag-on build with demo data: zero axe violations (WCAG 2.2 AA tags) in both themes at 1440 and 390 px, no horizontal overflow, no console errors, one `h1`; autoplay reaches Validate at 1.9 s, a stepper press stops it, reduced motion does not autoplay. `tests/v2-home.test.ts` covers section order, the `show_*` switches and research rows.
+>
+> Still to do for the homepage: the header and footer are v1 until `SiteHeader`/`SiteFooter` are built. CMS content for Phase 4 review: the demo `headline` is v1's one-sentence line, so the two-tone split does not apply (it only splits between sentences); set the v2 headline, `secondary_label`/`secondary_url` to "See what a finding looks like" / `#evidence`, and `primary_label` in sentence case. The CTA leaves out a reply-time promise until one is confirmed. Without JavaScript, every public page currently shows only "Loading" because of the public `loading.tsx` (08, S12); remove it as part of F1/F2.
+
+
 ## Phase 4 · Launch
 - Content review: every claim on every page checked against `brand-system.md` and `capabilities.ts`. Researcher names filled in on research rows. Reply-time promise confirmed.
 - Measure again with the same method as Phase 0. Record the comparison in `perf-log.md`.

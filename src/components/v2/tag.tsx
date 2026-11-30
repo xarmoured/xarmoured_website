@@ -3,13 +3,22 @@
 // src/lib/capabilities.ts.
 import { maturityTagLabel, type Maturity } from '@/lib/capabilities';
 
-export type Severity = 'critical' | 'high' | 'medium' | 'low';
+export type Severity = 'critical' | 'high' | 'medium' | 'low' | 'informational';
+
+export const SEVERITIES: readonly Severity[] = [
+  'critical',
+  'high',
+  'medium',
+  'low',
+  'informational',
+];
 
 const SEVERITY_TEXT: Record<Severity, string> = {
   critical: 'Critical',
   high: 'High',
   medium: 'Medium',
   low: 'Low',
+  informational: 'Informational',
 };
 
 export function Tag(props: { maturity: Maturity } | { severity: Severity }) {

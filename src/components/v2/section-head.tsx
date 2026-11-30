@@ -7,8 +7,11 @@ export function SectionHead({
   children,
   level = 2,
   id,
+  tag,
 }: {
   title: ReactNode;
+  /** A Tag shown above the sentence, such as the services' maturity. */
+  tag?: ReactNode;
   /** The one sentence that matters. */
   children?: ReactNode;
   level?: 2 | 3;
@@ -18,7 +21,14 @@ export function SectionHead({
   return (
     <div className="v2-section-head">
       <Heading id={id}>{title}</Heading>
-      {children && <p>{children}</p>}
+      {tag ? (
+        <div>
+          {tag}
+          {children && <p>{children}</p>}
+        </div>
+      ) : (
+        children && <p>{children}</p>
+      )}
     </div>
   );
 }
