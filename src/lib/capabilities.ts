@@ -14,6 +14,13 @@ export const maturityLabel: Record<Maturity, string> = {
   planned: 'PLANNED',
 };
 
+/** v2 tag text: sentence case, and explicit that development work is not for sale yet. */
+export const maturityTagLabel: Record<Maturity, string> = {
+  available: 'Available now',
+  development: 'In development, not yet available',
+  planned: 'Planned',
+};
+
 /** What Xarmoured delivers as a service today. */
 export const offensiveServices: Maturity = 'available';
 

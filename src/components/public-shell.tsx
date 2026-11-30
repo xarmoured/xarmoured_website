@@ -4,7 +4,7 @@ import { usePathname } from 'next/navigation';
 import Link from 'next/link';
 import { Menu, X, ArrowUpRight, ChevronDown, Sun, Moon, Monitor } from 'lucide-react';
 import { Brand } from './ui';
-import { BrandMark } from './brand-mark';
+import { BrandMark } from './v2/brand-mark';
 import { designV2 } from '@/lib/design';
 import type { RecordData } from '@/lib/modules';
 export function ThemeControl() {

@@ -29,7 +29,8 @@ describe('v2 design tokens', () => {
         .filter((s) => !s.startsWith('@'));
       expect(selectors.length).toBeGreaterThan(0);
       for (const group of selectors)
-        for (const s of group.split(',')) expect(s.trim()).toContain(SCOPE);
+        // Split on top-level commas only: :is(h2, h3) is one selector.
+        for (const s of group.split(/,(?![^(]*\))/)) expect(s.trim()).toContain(SCOPE);
     }
   );
 

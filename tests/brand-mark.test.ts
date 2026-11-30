@@ -15,7 +15,7 @@ describe('brand mark', () => {
   });
 
   it('inline component matches the source SVG', () => {
-    expect(paths(readFileSync('src/components/brand-mark.tsx', 'utf8'))).toEqual(paths(source));
+    expect(paths(readFileSync('src/components/v2/brand-mark.tsx', 'utf8'))).toEqual(paths(source));
   });
 
   it('icon.svg is the generated copy of the source', () => {
