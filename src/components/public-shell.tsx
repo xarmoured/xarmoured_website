@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { Menu, X, ArrowUpRight, ChevronDown, Sun, Moon, Monitor } from 'lucide-react';
 import { Brand } from './ui';
 import type { RecordData } from '@/lib/modules';
+import { applyTheme } from '@/lib/theme';
 export function ThemeControl() {
   const [theme, setTheme] = useState('system');
   useEffect(() => {
@@ -17,12 +18,15 @@ export function ThemeControl() {
     try {
       localStorage.setItem('xa-theme', next);
     } catch {}
-    document.documentElement.dataset.theme =
+    applyTheme(
       next === 'system'
         ? matchMedia('(prefers-color-scheme: dark)').matches
           ? 'dark'
           : 'light'
-        : next;
+        : next === 'light'
+          ? 'light'
+          : 'dark'
+    );
     window.dispatchEvent(new Event('xa-theme-change'));
   };
   return (
@@ -85,7 +89,7 @@ export function PublicHeader({
     const update = () => {
       try {
         if (!localStorage.getItem('xa-theme') || localStorage.getItem('xa-theme') === 'system')
-          document.documentElement.dataset.theme = media.matches ? 'dark' : 'light';
+          applyTheme(media.matches ? 'dark' : 'light');
       } catch {}
     };
     media.addEventListener('change', update);
