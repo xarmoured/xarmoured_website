@@ -23,6 +23,8 @@ import { designV2 } from '@/lib/design';
 import { ServiceDetailV2, ServicesIndexV2 } from '@/components/v2/services';
 import { AssessmentV2 } from '@/components/v2/assessment';
 import { ResearchDetailV2, ResearchIndexV2 } from '@/components/v2/research';
+import { SampleReportV2 } from '@/components/v2/sample-report';
+import { publicTag } from '@/lib/public-data';
 export async function generateMetadata({
   params,
   searchParams,
@@ -1093,6 +1095,30 @@ export default async function PublicPage({
               Date.parse(b.published_at || b.updated_at) -
               Date.parse(a.published_at || a.updated_at)
           )[0];
+    if (designV2) {
+      // File size for the download label: one HEAD request, cached for a day and cleared when a
+      // report is published. Any failure just leaves the size out.
+      let bytes: number | null = null;
+      const file = String(r?.data.file || '');
+      if (/^https?:\/\//.test(file))
+        try {
+          const head = await fetch(file, {
+            method: 'HEAD',
+            signal: AbortSignal.timeout(1500),
+            next: { revalidate: 86400, tags: [publicTag('reports')] },
+          });
+          bytes = head.ok ? Number(head.headers.get('content-length')) || null : null;
+        } catch {}
+      return (
+        <SampleReportV2
+          report={r}
+          bytes={bytes}
+          salesEmail={settings.sales_email}
+          previewBanner={previewBanner}
+          breadcrumbs={<Breadcrumbs items={[{ label: 'Sample report', href: '/sample-report' }]} />}
+        />
+      );
+    }
     return (
       <div className="wrap section">
         {previewBanner}
