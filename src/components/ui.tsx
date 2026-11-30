@@ -1,29 +1,6 @@
 'use client';
-import { motion, useReducedMotion } from 'framer-motion';
 import { ArrowUpRight, Shield, Globe, Code2, Cloud, Smartphone, Network } from 'lucide-react';
 import Link from 'next/link';
-export function Reveal({
-  children,
-  className = '',
-  delay = 0,
-}: {
-  children: React.ReactNode;
-  className?: string;
-  delay?: number;
-}) {
-  const reduced = useReducedMotion();
-  return (
-    <motion.div
-      className={className}
-      initial={false}
-      whileInView={reduced ? { y: 0 } : { y: [10, 0] }}
-      viewport={{ once: true, amount: 0.1 }}
-      transition={{ duration: reduced ? 0 : 0.4, delay, ease: [0.22, 1, 0.36, 1] }}
-    >
-      {children}
-    </motion.div>
-  );
-}
 export function Brand({ small = false }: { small?: boolean }) {
   return (
     <Link href="/" className={`brand ${small ? 'small' : ''}`} aria-label="Xarmoured home">
@@ -73,15 +50,14 @@ export function ButtonLink({
 }
 export function Status({ value }: { value: string }) {
   return (
-    <motion.span
-      initial={false}
-      animate={{ opacity: 1 }}
-      transition={{ duration: 0.16 }}
+    // A plain span: the former motion.span (initial={false}, animate to opacity 1) never
+    // animated visibly, and kept framer-motion in every bundle that shows a status.
+    <span
       className={`status ${['published', 'open', 'won', 'hired', 'public'].includes(value) ? 'good' : ['draft', 'new', 'reviewing', 'scoping', 'paused'].includes(value) ? 'warm' : value === 'lost' || value === 'rejected' ? 'bad' : ''}`}
     >
       <i />
       {value.replaceAll('_', ' ')}
-    </motion.span>
+    </span>
   );
 }
 export function ServiceIcon({ name, size = 23 }: { name?: string; size?: number }) {

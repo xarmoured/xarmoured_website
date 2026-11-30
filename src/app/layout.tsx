@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
-import './globals.css';
-import './public.css';
+// Stylesheets are per area: src/styles/public-*.css in the public layout and not-found,
+// src/styles/admin.css in src/app/admin/layout.tsx (docs/v2/05-performance.md, F4).
 import { headers } from 'next/headers';
 export const metadata: Metadata = {
   title: {

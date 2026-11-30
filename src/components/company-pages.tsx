@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import { ArrowUpRight } from 'lucide-react';
-import { Reveal, ButtonLink } from '@/components/ui';
+import { ButtonLink } from '@/components/ui';
 import {
   EvidenceLifecycle,
   ValidationLoop,
@@ -37,7 +37,7 @@ const designGoals: [string, string][] = [
 export function ProtocolPage({ extra }: { extra?: string }) {
   return (
     <div className="wrap section xa-protocol">
-      <Reveal className="page-intro">
+      <div className="page-intro">
         <span className="eyebrow">PROTOCOL · IN DEVELOPMENT</span>
         <h1>From finding vulnerabilities to proving security improvements.</h1>
         <p>
@@ -59,7 +59,7 @@ export function ProtocolPage({ extra }: { extra?: string }) {
             See how we work today <ArrowUpRight size={17} aria-hidden="true" />
           </Link>
         </div>
-      </Reveal>
+      </div>
 
       <section className="xa-protocol-section">
         <span className="eyebrow">01 / THE PROBLEM</span>
@@ -227,7 +227,7 @@ const collaborators: [string, string, string][] = [
 export function PartnersPage() {
   return (
     <div className="wrap section xa-protocol">
-      <Reveal className="page-intro">
+      <div className="page-intro">
         <span className="eyebrow">COLLABORATE</span>
         <h1>Work with Xarmoured.</h1>
         <p>
@@ -243,7 +243,7 @@ export function PartnersPage() {
             discussed case by case.
           </span>
         </div>
-      </Reveal>
+      </div>
       <section className="xa-protocol-section">
         <span className="eyebrow">WHO WE WOULD LIKE TO HEAR FROM</span>
         <h2>Four kinds of collaboration.</h2>
@@ -334,14 +334,14 @@ export function SolutionsPage({ industries }: { industries: RecordData[] }) {
   const detail = (slug?: string) => industries.find((r) => r.slug === slug);
   return (
     <div className="wrap section xa-protocol">
-      <Reveal className="page-intro">
+      <div className="page-intro">
         <span className="eyebrow">SOLUTIONS</span>
         <h1>{'Security in your\nenvironment.'}</h1>
         <p>
           Who we work with and what we deliver for them today. Our available services are web
           application, API and Android security testing, with retesting to verify the fix.
         </p>
-      </Reveal>
+      </div>
       <section className="xa-protocol-section">
         {audiences.map((a) => {
           const record = detail(a.slug);

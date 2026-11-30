@@ -1,3 +1,5 @@
+import '@/styles/public-base.css';
+import '@/styles/public.css';
 import { PublicHeader, PublicFooter } from '@/components/public-shell';
 import { listRecords, siteSettings, isDemo } from '@/lib/server';
 import { AnalyticsTracker } from '@/components/tracker';

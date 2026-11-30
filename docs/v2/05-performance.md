@@ -84,11 +84,15 @@ Recommended: ship F1 with option C first (safe), then trial A or B on staging an
 - Keep the route-index 404 logic; it already fails open.
 
 ### F4 · Split and trim CSS
+> **Done (Phase 1.4).** `src/styles/public-base.css` + `src/styles/public.css` load only in the public layout; `src/styles/admin.css` only in `src/app/admin/layout.tsx`. The split was generated mechanically: every rule of the old `globals.css` went to the side(s) whose source files use its classes, in the original order, and the `public.css` rules the workspace relied on (theme variables, `.admin-app`, breadcrumbs, code colours) were appended to `admin.css`. Tailwind runs with `source(none)` and per-side `@source` lists. Rules that match nothing (about 12 KB, for example the v1 `.hero` block) were kept in `admin.css` for safety; delete them when the admin CSS is next reviewed. The root `not-found.tsx` imports no CSS, because CSS imported there is preloaded on every route.
+
 - `src/app/admin/admin.css` imported only by the admin layout. `src/app/(public)/site.css` imported only by the public layout.
 - Rebuild public CSS from `docs/v2/tokens.css` and the component specs, rather than adding a fifth layer on top of v1.
 - Check whether public pages use Tailwind utilities at all. If not, keep Tailwind for admin only.
 
 ### F5 · Cut public JavaScript
+> **Partly done (Phase 1.5).** `Reveal` is gone from public pages (now plain elements) and lives in `src/components/motion.tsx` for the admin dashboard only; `Status` is a plain span. No public route chunk contains framer-motion. The header/footer split into server components is still open (PR 1.6).
+
 - Delete `Reveal` from public pages. Make `Status` a plain span. framer-motion then only loads in admin (`content-order.tsx`).
 - Split `public-shell.tsx` into a server `SiteHeader` and `SiteFooter` plus two islands: the menu dialog and the services panel.
 - Make `ProcessRail`, `IndexList` and `FindingCard` server components. Only `FilterBar`, the hero controller and the forms hydrate.
