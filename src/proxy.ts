@@ -1,7 +1,7 @@
 import { NextResponse, type NextRequest } from 'next/server';
 import { createServerClient } from '@supabase/ssr';
 import { findRedirect } from './lib/redirects';
-import { classifyPath, type RouteIndex } from './lib/route-index';
+import { classifyPath, TOGGLEABLE_SECTIONS, type RouteIndex } from './lib/route-index';
 import { notFoundHtml } from './lib/not-found-html';
 let routeIndex: { at: number; value: RouteIndex } | null = null;
 let inflight: Promise<RouteIndex | null> | null = null;
@@ -40,7 +40,13 @@ async function routeVerdict(request: NextRequest): Promise<'ok' | 'missing'> {
   const opts = { preview: request.nextUrl.searchParams.get('preview') === 'true' };
   // Paths that are certainly fine (home, api, static files, code-rendered routes) never need the
   // index. This also prevents the index request itself from recursing through the proxy.
-  if (classifyPath(pathname, { pages: [], details: {}, redirects: [] }, opts) === 'ok') return 'ok';
+  // Sections a setting can switch off are never "certainly fine": they need the index.
+  const section = pathname.split('/').filter(Boolean)[0] || '';
+  if (
+    !TOGGLEABLE_SECTIONS.has(section) &&
+    classifyPath(pathname, { pages: [], details: {}, redirects: [] }, opts) === 'ok'
+  )
+    return 'ok';
   const index = await currentIndex(origin);
   if (!index) return 'ok';
   const verdict = classifyPath(pathname, index, opts);
