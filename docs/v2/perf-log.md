@@ -47,3 +47,43 @@ To do: three Lighthouse mobile runs per route (median) for `/`, `/services`, one
 | 30 Nov 2026 | see PR | 3.1: v2 homepage behind the flag | Local `next build` + `next start` (demo data), gzip -9. `/` with the flag on: CSS 17,731 B, JS 187,940 B (9 chunks; the hero controller is the only new client code), HTML 10,822 B. Flag off: CSS 17,478 B (the scoped v2 rules ship but match nothing), JS 187,918 B, HTML 9,304 B. JS is still over the 90 KB budget because of the framework chunks and the v1 header islands |
 | 30 Nov 2026 | see PR | 3.2–3.8: inner pages, header and footer behind the flag | Local `next build` + `next start` (demo data), flag on, gzip -9. `/`: CSS 21,666 B (budget 25 KB), JS 186,997 B, HTML 11,697 B. The v2 rules ship with the flag off too, matching nothing |
 
+## Lab comparison, v1 against v2 (30 Nov 2026)
+
+- **Environment:** local `next build` + `next start` on Windows, main at `b08b6cd` (all of Phase 3 merged), built once with the design flag off (v1) and once on (v2). No CMS data: production mode has no demo data, so both builds render their fallback content. Same machine, same run, so the two columns compare; the absolute numbers are not field numbers.
+- **Tool:** Lighthouse 12.8.2, mobile preset with simulated throttling, performance category only, Edge headless. Three runs per route, median shown.
+
+| Route | Score v1 → v2 | FCP v1 → v2 | LCP v1 → v2 | TBT v1 → v2 | CLS v1 → v2 | Fonts v1 → v2 | Total v1 → v2 |
+|---|---|---|---|---|---|---|---|
+| `/` | 95 → 93 | 1.54 → 1.85 s | 2.54 → 2.95 s | 125 → 135 ms | 0.081 → 0.004 | 62 → 88 KB | 256 → 284 KB |
+| `/services` | 96 → 92 | 1.52 → 1.54 s | 2.50 → 2.74 s | 107 → 210 ms | 0.000 → 0.000 | 62 → 73 KB | 248 → 259 KB |
+| `/research` | 96 → 94 | 1.52 → 1.55 s | 2.50 → 2.69 s | 109 → 114 ms | 0.015 → 0.000 | 62 → 73 KB | 245 → 268 KB |
+| `/assessment` | 90 → 89 | 1.53 → 1.54 s | 3.01 → 3.36 s | 217 → 185 ms | 0.005 → 0.000 | 62 → 88 KB | 300 → 328 KB |
+
+JavaScript (148 KB on content pages, 201 KB on `/assessment`) and CSS (22 KB) are the same in both builds, and TTFB is about 0.46 s in both.
+
+**What it shows.** v2 removes layout shift (the homepage goes from 0.081 to 0.004, inside the 0.05 budget) and costs 0.2 to 0.4 s of LCP. On every route the LCP element is text (the homepage lead paragraph, a page heading), and almost all of its time is render delay that ends when the web font arrives: v1 waits for one 47 KB Inter variable file, v2 for three Fira files of about 25 KB each fetched together. Neither design meets the 1.8 s LCP budget under this lab throttling; the budget is a field (p75) number, so this needs the staging and field measurement before any conclusion.
+
+**Options to close the gap, in order of cost** (not done; each changes what visitors see and should be decided, then measured the same way):
+1. Load Fira 600 without preloading. F6 asked for this; next/font preloads per family, so it means declaring 600 as a separate `localFont` call and checking that the weight still matches.
+2. `display: 'optional'` for Fira: the first paint is final (best LCP and CLS), but a first visit on a slow connection may show the fallback face for that page view.
+3. Serve the three weights as one variable Fira file if a latin subset of the variable font comes in under the three static files.
+
+Also measured but separate from the design: the TBT and the 148 KB of JavaScript are framework and header-island code that both builds share (see 1.6 above); the 90 KB JS budget needs work outside the visual layer.
+
+### Option 1 tried: preload Fira 400 and 800 only (30 Nov 2026)
+
+`src/design/fonts-v2.ts` now makes two `next/font/local` calls that declare the same `font-family` ("Xarmoured Fira Sans"): 400 and 800 preloaded, 600 not. One family keeps weight matching exact; in the browser the lead paragraph uses the 400 face, nav links 600 and headings 800, all loaded.
+
+The comparison above was taken on Windows builds, which emit no font preloads at all (05, F6), so for this run the manifest plugin was patched to behave as on Linux and restored afterwards. Lighthouse reports confirm the setup: three fonts preloaded in the "before" build, two in the "after" build with 600 starting about 55 ms later. Same method as above, five runs per route, median:
+
+| Route | LCP three preloads → two | Score |
+|---|---|---|
+| `/` | 3.04 → 2.93 s | 94 → 93 |
+| `/services` | 2.76 → 2.90 s | 96 → 89 |
+| `/research` | 2.77 → 2.65 s | 95 → 96 |
+| `/assessment` | 3.19 → 3.18 s | 92 → 90 |
+
+**Result: neutral within run-to-run noise** (TBT alone moved by up to 200 ms between runs of the same build). It is kept because it matches F6 and removes one file from the critical path at no cost, but it does not close the LCP gap: the LCP is still text waiting for the font swap. Option 2 (`display: 'optional'`) addresses that directly and is the next decision.
+
+A side finding: with preloads (Linux behaviour) v2's first contentful paint is much earlier than in the Windows comparison above (homepage 1.85 → 1.38 s, `/services` 1.54 → 0.92 s), so production on Vercel should fare better than the first table suggests.
+
