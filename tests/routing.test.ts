@@ -62,8 +62,6 @@ describe('classifyPath (real 404 decisions)', () => {
       '/llms.txt',
       '/logo.png',
       '/og-image.jpg',
-      '/Bold%20Orange%20X%20Octagon%20Logo.png',
-      '/icon.png',
       '/icon.svg',
       '/apple-icon.png',
       '/favicon.ico',
@@ -90,6 +88,10 @@ describe('classifyPath (real 404 decisions)', () => {
   it('returns missing for file-like paths that are not real files (no soft 404)', () => {
     for (const p of [
       '/definitely-not-here.png',
+      // Removed in 2.3; must 404 rather than render a page.
+      '/Bold%20Orange%20X%20Octagon%20Logo.png',
+      // Replaced by icon.svg in 2.3.
+      '/icon.png',
       '/wp-login.php',
       '/.env',
       '/old-logo.png',
@@ -112,7 +114,7 @@ describe('known file lists match what the app serves', () => {
       .map((f) => '/' + relative('public', join(f.parentPath, f.name)).split(sep).join('/'));
     expect([...PUBLIC_FILES].sort()).toEqual(files.sort());
   });
-  it('every file-like route at the top of src/app is classified ok', () => {
+  it('APP_FILE_ROUTES equals the file-like routes at the top of src/app', () => {
     const routes = readdirSync('src/app')
       .filter((name) => !name.startsWith('.') && !/\.(tsx|css)$/.test(name))
       .map((name) =>
@@ -120,8 +122,7 @@ describe('known file lists match what the app serves', () => {
       )
       .filter((name) => name.includes('.'))
       .map((name) => `/${name}`);
-    expect(routes.length).toBeGreaterThan(0);
+    expect([...APP_FILE_ROUTES].sort()).toEqual(routes.sort());
     for (const r of routes) expect(c(r), r).toBe('ok');
-    for (const r of APP_FILE_ROUTES) expect(c(r), r).toBe('ok');
   });
 });
