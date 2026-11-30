@@ -21,6 +21,7 @@ import { MaturityTag, DirectionList } from '@/components/protocol';
 import { Breadcrumbs, DetailSchema, pageMetadata } from '@/lib/seo';
 import { designV2 } from '@/lib/design';
 import { ServiceDetailV2, ServicesIndexV2 } from '@/components/v2/services';
+import { AssessmentV2 } from '@/components/v2/assessment';
 export async function generateMetadata({
   params,
   searchParams,
@@ -164,6 +165,19 @@ export default async function PublicPage({
         : topic === 'partnership'
           ? enquiryTopics.partnership
           : '';
+    if (designV2)
+      return (
+        <AssessmentV2
+          settings={settings}
+          services={(await listRecords('services', true)).map((r) => r.title)}
+          defaultService={defaultService}
+          demo={isDemo}
+          nonce={nonce}
+          breadcrumbs={
+            <Breadcrumbs items={[{ label: 'Request an assessment', href: '/assessment' }]} />
+          }
+        />
+      );
     return (
       <div className="wrap section form-page">
         <div>

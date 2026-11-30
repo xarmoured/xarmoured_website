@@ -13,6 +13,7 @@ export function SubmissionForm({
   services = [],
   defaultService = '',
   nonce,
+  design = 'v1',
 }: {
   type: 'assessment' | 'application';
   jobId?: string;
@@ -21,7 +22,17 @@ export function SubmissionForm({
   services?: string[];
   defaultService?: string;
   nonce?: string;
+  /** Presentation only (docs/v2/02-components.md): v2 changes labels and styling, never validation. */
+  design?: 'v1' | 'v2';
 }) {
+  const v2 = design === 'v2';
+  /** v2 error text says what to fix (06-ux-accessibility); the schema and its checks are unchanged. */
+  const v2Messages: Record<string, string> = {
+    name: 'Enter your name.',
+    email: 'Enter a work email address, like name@company.com.',
+    company: 'Enter your company or organisation name.',
+    services: 'Choose what you would like tested or discussed.',
+  };
   const [result, setResult] = useState<any>(null);
   const [error, setError] = useState('');
   const [retry, setRetry] = useState(0);
@@ -71,6 +82,27 @@ export function SubmissionForm({
       );
     }
   }
+  if (result && v2 && type === 'assessment')
+    return (
+      <div className="v2-form-success" role="status">
+        <h2>Request received.</h2>
+        <p>
+          Reference: <strong className="mono">{result.reference}</strong>
+        </p>
+        <p>
+          A practitioner reads every request and replies with questions or a proposed scope. Next
+          comes a short scoping call, then a written proposal with scope, dates and price.
+        </p>
+        <p>
+          While you wait:{' '}
+          <a className="v2-link" href="/sample-report">
+            see what a report looks like
+          </a>
+          .
+        </p>
+        {demo && <p className="demo-text">Demo submission saved locally. No email was sent.</p>}
+      </div>
+    );
   if (result)
     return (
       <div className="submission-success" role="status">
@@ -89,6 +121,8 @@ export function SubmissionForm({
         {demo && <p className="demo-text">Demo submission saved locally. No email was sent.</p>}
       </div>
     );
+  const errorText = (key: string) =>
+    errors[key] ? (v2 && v2Messages[key]) || (errors[key]?.message as string) : '';
   const input = (key: string, label: string, kind = 'text', required = false, placeholder = '') => (
     <label key={key}>
       {label}
@@ -123,7 +157,7 @@ export function SubmissionForm({
         />
       )}
       <span id={`error-${key}`} className="error-text">
-        {errors[key]?.message as string}
+        {errorText(key)}
       </span>
     </label>
   );
@@ -142,7 +176,7 @@ export function SubmissionForm({
           <ul>
             {Object.entries(errors).map(([key, value]) => (
               <li key={key}>
-                <a href={`#field-${key}`}>{String(value?.message || key)}</a>
+                <a href={`#field-${key}`}>{errorText(key) || String(value?.message || key)}</a>
               </li>
             ))}
           </ul>
@@ -194,7 +228,7 @@ export function SubmissionForm({
               ))}
             </select>
             <span id="error-services" className="error-text">
-              {errors.services?.message as string}
+              {errorText('services')}
             </span>
           </label>
           <div className="form-grid">
@@ -277,14 +311,20 @@ export function SubmissionForm({
           {error}
         </div>
       )}
-      <button className="button" disabled={isSubmitting}>
-        {isSubmitting
-          ? 'Submitting securely…'
-          : type === 'application'
-            ? `Submit application${role ? '' : ' '}`
-            : 'Request an assessment'}
-        <ArrowRight size={17} />
-      </button>
+      {v2 && type === 'assessment' ? (
+        <button className="v2-button" disabled={isSubmitting}>
+          {isSubmitting ? 'Sending…' : 'Send request'}
+        </button>
+      ) : (
+        <button className="button" disabled={isSubmitting}>
+          {isSubmitting
+            ? 'Submitting securely…'
+            : type === 'application'
+              ? `Submit application${role ? '' : ' '}`
+              : 'Request an assessment'}
+          <ArrowRight size={17} />
+        </button>
+      )}
       <p className="form-privacy">
         By submitting, you agree to our <a href="/privacy">privacy notice</a>. Please don’t include
         secrets or sensitive system credentials.

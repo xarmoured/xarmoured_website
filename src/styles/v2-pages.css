@@ -762,3 +762,210 @@
 .public-site[data-design='v2'] .v2-prose .heading-anchor:focus-visible {
   opacity: 1;
 }
+
+/* =====================================================================
+   Assessment page and the v2 form (docs/v2/02-components.md, Forms).
+   The form markup is v1's SubmissionForm; these rules restyle it only
+   inside a v2 page. Fields sit on --surface because the panel is --raised.
+   ===================================================================== */
+.public-site[data-design='v2'] .v2-page .v2-page-top > .v2-wrap > h1 {
+  max-width: 16ch;
+}
+.public-site[data-design='v2'] .v2-assessment {
+  display: grid;
+  grid-template-columns: minmax(0, 1.6fr) minmax(16rem, 1fr);
+  gap: var(--space-8);
+  align-items: start;
+  margin-top: var(--space-7);
+}
+.public-site[data-design='v2'] .v2-form-panel {
+  padding: var(--space-7);
+}
+.public-site[data-design='v2'] .v2-page .public-form {
+  display: grid;
+  gap: var(--space-5);
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  color: var(--ink);
+}
+.public-site[data-design='v2'] .v2-page .public-form .form-grid {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-5);
+}
+.public-site[data-design='v2'] .v2-page .public-form label {
+  /* Flex, not grid: the label text and its required marker share a line; the field wraps below. */
+  display: flex;
+  flex-wrap: wrap;
+  align-content: start;
+  gap: var(--space-2) 4px;
+  margin: 0;
+  color: var(--ink);
+  font-size: var(--text-small);
+  font-weight: 600;
+}
+.public-site[data-design='v2']
+  .v2-page
+  .public-form
+  label
+  > :is(input, select, textarea, .error-text) {
+  flex: 1 0 100%;
+}
+.public-site[data-design='v2'] .v2-page .public-form .form-grid {
+  align-items: start;
+}
+.public-site[data-design='v2'] .v2-page .public-form .accent {
+  color: var(--signal-text);
+}
+.public-site[data-design='v2'] .v2-page .public-form :is(input, select, textarea) {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 48px;
+  margin: 0;
+  padding: 0 var(--space-4);
+  border: 1px solid var(--control);
+  border-radius: 0;
+  background: var(--surface);
+  color: var(--ink);
+  font: 400 var(--text-body) / 1.4 var(--font-sans);
+}
+.public-site[data-design='v2'] .v2-page .public-form textarea {
+  min-height: 120px;
+  padding-block: var(--space-3);
+  resize: vertical;
+}
+.public-site[data-design='v2'] .v2-page .public-form :is(input, select, textarea)::placeholder {
+  color: var(--ink-2);
+}
+.public-site[data-design='v2'] .v2-page .public-form :is(input, select, textarea):focus-visible {
+  outline: 2px solid var(--verify);
+  outline-offset: 2px;
+}
+.public-site[data-design='v2'] .v2-page .public-form [aria-invalid='true'] {
+  border-color: var(--risk);
+}
+.public-site[data-design='v2'] .v2-page .public-form .error-text {
+  margin: 0;
+  color: var(--risk);
+  font-size: var(--text-small);
+  font-weight: 600;
+}
+.public-site[data-design='v2'] .v2-page .public-form .form-error {
+  padding: var(--space-4);
+  border: 1px solid var(--risk);
+  border-radius: 0;
+  background: var(--surface);
+  color: var(--ink);
+  font-size: var(--text-small);
+}
+.public-site[data-design='v2'] .v2-page .public-form .form-error ul {
+  margin: var(--space-2) 0 0;
+  padding-left: 1.2em;
+}
+/* WCAG 2.2 target size: each summary link gets a 24 px tall target. */
+.public-site[data-design='v2'] .v2-page .public-form .form-error li a {
+  display: inline-block;
+  min-height: 24px;
+  padding-block: 2px;
+  line-height: 20px;
+}
+.public-site[data-design='v2'] .v2-page .public-form .form-error a {
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.public-site[data-design='v2'] .v2-page .public-form .xa-scope-details {
+  border-block: 1px solid var(--rule);
+  border-radius: 0;
+  background: none;
+}
+.public-site[data-design='v2'] .v2-page .public-form .xa-scope-details summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 44px;
+  padding-block: var(--space-3);
+  color: var(--ink);
+  font-weight: 600;
+  cursor: pointer;
+}
+.public-site[data-design='v2'] .v2-page .public-form .xa-scope-details[open] > .form-grid {
+  padding-bottom: var(--space-5);
+}
+.public-site[data-design='v2'] .v2-page .public-form .form-privacy {
+  margin: 0;
+  color: var(--ink-2);
+  font-size: var(--text-small);
+  line-height: 1.5;
+}
+.public-site[data-design='v2'] .v2-page .public-form .form-privacy a {
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.public-site[data-design='v2'] .v2-page .public-form .v2-button {
+  justify-self: start;
+}
+.public-site[data-design='v2'] .v2-form-success {
+  display: grid;
+  gap: var(--space-4);
+}
+.public-site[data-design='v2'] .v2-page .v2-form-success h2 {
+  font-size: var(--text-h3);
+}
+.public-site[data-design='v2'] .v2-next {
+  display: grid;
+  gap: var(--space-4);
+  padding-top: var(--space-2);
+}
+.public-site[data-design='v2'] .v2-page .v2-next h2 {
+  font-size: var(--text-h3);
+  letter-spacing: -0.015em;
+}
+.public-site[data-design='v2'] .v2-next ol {
+  display: grid;
+  gap: var(--space-4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: next;
+}
+.public-site[data-design='v2'] .v2-next li {
+  position: relative;
+  padding-left: calc(28px + var(--space-4));
+  line-height: 1.5;
+  counter-increment: next;
+}
+.public-site[data-design='v2'] .v2-next li::before {
+  content: counter(next);
+  position: absolute;
+  top: -2px;
+  left: 0;
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  background: var(--signal);
+  clip-path: var(--shape-octagon);
+  color: var(--on-signal);
+  font: 600 var(--text-meta) / 1 var(--font-mono);
+}
+.public-site[data-design='v2'] .v2-page .v2-next p {
+  color: var(--ink-2);
+  font-size: var(--text-small);
+}
+
+@media (max-width: 1039px) {
+  .public-site[data-design='v2'] .v2-assessment {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (max-width: 719px) {
+  .public-site[data-design='v2'] .v2-page .public-form .form-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .public-site[data-design='v2'] .v2-form-panel {
+    padding: var(--space-5);
+  }
+}
