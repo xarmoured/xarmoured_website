@@ -1240,3 +1240,208 @@
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+/* =====================================================================
+   Protocol page.
+   ===================================================================== */
+.public-site[data-design='v2'] .v2-page .v2-protocol-page h1,
+.public-site[data-design='v2'] .v2-protocol-page .v2-page-top h1 {
+  max-width: 20ch;
+  margin-top: var(--space-4);
+  font-size: var(--text-h2);
+}
+.public-site[data-design='v2'] .v2-page .v2-notice {
+  max-width: 64ch;
+  margin-top: var(--space-5);
+  padding: var(--space-4) var(--space-5);
+  border-left: 2px solid var(--warn);
+  background: var(--raised);
+  color: var(--ink);
+  font-size: var(--text-small);
+  line-height: 1.5;
+}
+
+/* Lineage rail: octagon nodes; planned steps are hollow, matching their tag. */
+.public-site[data-design='v2'] .v2-lineage {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: var(--space-5);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.public-site[data-design='v2'] .v2-lineage::before {
+  content: '';
+  position: absolute;
+  top: 21px;
+  left: 0;
+  right: 0;
+  height: 2px;
+  background: linear-gradient(90deg, var(--signal) 0 80%, var(--control) 80%);
+}
+.public-site[data-design='v2'] .v2-lineage li {
+  position: relative;
+  display: grid;
+  gap: var(--space-3);
+  align-content: start;
+  justify-items: start;
+}
+.public-site[data-design='v2'] .v2-lineage-node {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  background: var(--signal);
+  clip-path: var(--shape-octagon);
+  color: var(--ink);
+  font: 600 var(--text-small) / 1 var(--font-mono);
+}
+.public-site[data-design='v2'] .v2-lineage-node::before {
+  content: '';
+  position: absolute;
+  inset: 2px;
+  z-index: -1;
+  background: var(--surface);
+  clip-path: var(--shape-octagon);
+}
+.public-site[data-design='v2'] .v2-lineage li.is-planned .v2-lineage-node {
+  background: var(--control);
+}
+.public-site[data-design='v2'] .v2-page .v2-lineage h3 {
+  margin-top: var(--space-2);
+  font-size: 1.0625rem;
+  letter-spacing: -0.01em;
+}
+.public-site[data-design='v2'] .v2-page .v2-lineage p {
+  color: var(--ink-2);
+  font-size: var(--text-small);
+  line-height: 1.5;
+}
+
+/* Principle pairs, maturity key, components. */
+.public-site[data-design='v2'] .v2-pairs {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0 var(--space-7);
+  margin: 0;
+  border-top: 1px solid var(--rule);
+}
+.public-site[data-design='v2'] .v2-pairs > div {
+  padding-block: var(--space-5);
+  border-bottom: 1px solid var(--rule);
+}
+.public-site[data-design='v2'] .v2-pairs dt {
+  color: var(--ink);
+  font-weight: 600;
+}
+.public-site[data-design='v2'] .v2-pairs dd {
+  margin: var(--space-2) 0 0;
+  color: var(--ink-2);
+  line-height: 1.5;
+}
+.public-site[data-design='v2'] .v2-maturity-key {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-5);
+  margin: 0 0 var(--space-6);
+}
+.public-site[data-design='v2'] .v2-maturity-key dd {
+  margin: var(--space-2) 0 0;
+  color: var(--ink-2);
+  font-size: var(--text-small);
+}
+.public-site[data-design='v2'] .v2-components {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0 var(--space-7);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border-top: 1px solid var(--rule);
+}
+.public-site[data-design='v2'] .v2-components li {
+  display: grid;
+  gap: var(--space-2);
+  align-content: start;
+  justify-items: start;
+  padding-block: var(--space-6);
+  border-bottom: 1px solid var(--rule);
+}
+.public-site[data-design='v2'] .v2-page .v2-components h3 {
+  margin-top: var(--space-2);
+  font-size: var(--text-h3);
+  letter-spacing: -0.015em;
+}
+.public-site[data-design='v2'] .v2-page .v2-components p {
+  color: var(--ink-2);
+  line-height: 1.55;
+}
+.public-site[data-design='v2'] .v2-page .v2-components .v2-component-role {
+  color: var(--ink);
+  font-weight: 600;
+}
+
+/* The longer-term loop: steps as plain chips, then the questions it answers. */
+.public-site[data-design='v2'] .v2-loop {
+  display: grid;
+  gap: var(--space-5);
+  justify-items: start;
+}
+.public-site[data-design='v2'] .v2-loop ol {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.public-site[data-design='v2'] .v2-loop ol li {
+  padding: var(--space-2) var(--space-4);
+  border: 1px dashed var(--control);
+  color: var(--ink);
+  font-weight: 600;
+}
+.public-site[data-design='v2'] :is(.v2-questions, .v2-not-list) {
+  display: grid;
+  gap: var(--space-3);
+  max-width: 68ch;
+  margin: 0;
+  padding-left: 1.25em;
+  list-style: disc;
+  color: var(--ink);
+  line-height: 1.5;
+}
+.public-site[data-design='v2'] .v2-protocol-extra {
+  margin-top: var(--space-6);
+}
+
+@media (max-width: 1039px) {
+  .public-site[data-design='v2'] .v2-lineage {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .public-site[data-design='v2'] .v2-lineage::before {
+    top: 0;
+    bottom: 0;
+    left: 21px;
+    right: auto;
+    width: 2px;
+    height: auto;
+    background: linear-gradient(180deg, var(--signal) 0 80%, var(--control) 80%);
+  }
+  .public-site[data-design='v2'] .v2-lineage li {
+    grid-template-columns: 44px minmax(0, 1fr);
+    column-gap: var(--space-4);
+  }
+  .public-site[data-design='v2'] .v2-lineage li > :not(.v2-lineage-node) {
+    grid-column: 2;
+  }
+  .public-site[data-design='v2'] .v2-lineage-node {
+    grid-row: 1 / span 3;
+  }
+  .public-site[data-design='v2'] :is(.v2-pairs, .v2-components, .v2-maturity-key) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

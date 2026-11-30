@@ -24,6 +24,7 @@ import { ServiceDetailV2, ServicesIndexV2 } from '@/components/v2/services';
 import { AssessmentV2 } from '@/components/v2/assessment';
 import { ResearchDetailV2, ResearchIndexV2 } from '@/components/v2/research';
 import { SampleReportV2 } from '@/components/v2/sample-report';
+import { ProtocolV2 } from '@/components/v2/protocol';
 import { publicTag } from '@/lib/public-data';
 export async function generateMetadata({
   params,
@@ -148,6 +149,17 @@ export default async function PublicPage({
   );
   if (section === 'protocol' || section === 'partners') {
     const page = await getRecord('pages', section, !previewPage);
+    if (designV2 && section === 'protocol')
+      return (
+        <>
+          {previewBanner}
+          <ProtocolV2
+            extra={page?.data.content}
+            salesEmail={settings.sales_email}
+            breadcrumbs={<Breadcrumbs items={[{ label: 'Protocol', href: '/protocol' }]} />}
+          />
+        </>
+      );
     return section === 'protocol' ? (
       <>
         {previewBanner}

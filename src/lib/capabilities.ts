@@ -110,18 +110,37 @@ export const maturityDefinitions: Record<Maturity, string> = {
   planned: 'Intended direction. Not yet being built.',
 };
 
-/** Protocol's evidence lineage: the spine of the product idea. */
-export const evidenceLifecycle: { step: string; text: string }[] = [
-  { step: 'Evidence', text: 'What was tested, what was observed, and the proof that it happened.' },
-  { step: 'Finding', text: 'A validated issue with scope, severity, impact and reproduction.' },
+/**
+ * Protocol's evidence lineage: the spine of the product idea. `maturity` is the step's status as a
+ * Protocol capability (not as engagement practice, which every engagement already follows): the
+ * first four sit in Protocol Attack, in development; measured improvement belongs to continuous
+ * validation, planned.
+ */
+export const evidenceLifecycle: { step: string; text: string; maturity: Maturity }[] = [
+  {
+    step: 'Evidence',
+    text: 'What was tested, what was observed, and the proof that it happened.',
+    maturity: 'development',
+  },
+  {
+    step: 'Finding',
+    text: 'A validated issue with scope, severity, impact and reproduction.',
+    maturity: 'development',
+  },
   {
     step: 'Remediation',
     text: 'The fix, tracked to the underlying cause rather than a closed ticket.',
+    maturity: 'development',
   },
-  { step: 'Retest', text: 'The original attack path repeated against the fix.' },
+  {
+    step: 'Retest',
+    text: 'The original attack path repeated against the fix.',
+    maturity: 'development',
+  },
   {
     step: 'Measured improvement',
     text: 'A recorded result: resolved, partially resolved or still open.',
+    maturity: 'planned',
   },
 ];
 
@@ -152,3 +171,27 @@ export function researchAttribution(data: Record<string, any>): string | null {
   const researcher = String(data.researcher || '').trim();
   return researcher ? `Research by ${researcher}, ${RESEARCH_PUBLISHER}` : null;
 }
+
+/** Protocol's design principles, shown on the Protocol page. Principles, not features. */
+export const designGoals: [string, string][] = [
+  [
+    'Evidence lineage',
+    'Every finding traces back to the evidence behind it, and forward to its fix.',
+  ],
+  [
+    'Assessment history',
+    'What was tested, when and under what scope stays visible across engagements.',
+  ],
+  [
+    'Findings lifecycle',
+    'From discovery through validation, remediation and closure, with explicit states.',
+  ],
+  [
+    'Remediation tracking',
+    'Fixes tracked against the underlying cause, not just the status of a ticket.',
+  ],
+  [
+    'Retest verification',
+    'Each retest repeats the original path and records resolved, partially resolved or open.',
+  ],
+];
