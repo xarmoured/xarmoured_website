@@ -6,8 +6,8 @@ import { describe, expect, it } from 'vitest';
 const app = readFileSync('src/styles/tokens-v2.css', 'utf8');
 const reference = readFileSync('docs/v2/tokens.css', 'utf8');
 const SCOPE = ".public-site[data-design='v2']";
-// Held back until Phase 2.2 loads the fonts: these names are shared with v1.
-const DEFERRED = new Set(['--font-sans', '--font-mono']);
+// The app loads Fira Sans through next/font, which names the family in --font-fira.
+const fromNextFont = (value: string) => value.replace("'Fira Sans'", 'var(--font-fira)');
 
 const strip = (css: string) => css.replace(/\/\*[\s\S]*?\*\//g, '');
 function declarations(css: string) {
@@ -38,7 +38,7 @@ describe('v2 design tokens', () => {
     const expected: Record<string, string> = {};
     for (const [key, value] of Object.entries(declarations(reference))) {
       const [selector, name] = key.split('|');
-      if (!DEFERRED.has(name)) expected[`${scoped(selector)}|${name}`] = value;
+      expected[`${scoped(selector)}|${name}`] = fromNextFont(value);
     }
     expect(declarations(app)).toEqual(expected);
   });

@@ -99,6 +99,12 @@ Recommended: ship F1 with option C first (safe), then trial A or B on staging an
 - Keep `AnalyticsTracker`. It is small and already uses `keepalive`.
 
 ### F6 · Fonts
+> **Done behind the flag (Phase 2.2).** `src/design/fonts-v2.ts` loads Fira Sans 400/600/800 (latin WOFF2 from `@fontsource/fira-sans`) through `next/font/local` with an Arial metric-matched fallback; Plex Mono 400 keeps loading from `public-base.css`. Deviations from the list below: **all three Fira weights preload**, because next/font preloads per family and splitting 600 into its own family breaks weight matching (600 is the nav and button weight, so above the fold anyway). **Inter stays for v1** until Phase 4 removes v1; with the flag on, public pages fetch no Inter.
+>
+> How the flag reaches fonts: next/font preloads every font in a layout's module graph, applied or not, so a runtime `if` would make production preload 74 KB of unused Fira. `next.config.ts` therefore aliases `xarmoured-design-fonts` to `fonts-v2.ts` or `fonts-v1.ts` (empty) at build time, for webpack and Turbopack, and adds the target to webpack's cache version so flipping the flag never reuses the other build's resolution.
+>
+> Windows caveat: in the installed Next 16, `next-font-manifest-plugin` matches `'/next-font-loader/index.js?'` with forward slashes, so **Windows builds emit no font preloads at all**. Linux builds (Vercel, CI) are unaffected. Local checks used a temporary patch to that line; check preloads on staging, not on a Windows build.
+
 - Self-host Fira Sans 400/600/800 and IBM Plex Mono 400, latin subset, WOFF2.
 - Load them with `next/font/local` (or `next/font` with the fontsource files) so they are preloaded and get a metric-adjusted fallback, which removes the swap shift.
 - Preload only 400 and 800. 600 and the mono can load normally.

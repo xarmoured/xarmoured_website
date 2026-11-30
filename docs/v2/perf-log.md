@@ -35,3 +35,4 @@ To do: three Lighthouse mobile runs per route (median) for `/`, `/services`, one
 | Date | Commit | Change | Measured |
 |---|---|---|---|
 | 30 Nov 2026 | see PR | 2.1: v2 tokens scoped behind `data-design="v2"` | Local `next build` + `next start`, gzip -9. Public CSS 13,602 → 14,284 B (the tokens load with the flag off too, matching nothing); admin CSS unchanged. JS unchanged |
+| 30 Nov 2026 | see PR | 2.2: Fira Sans through next/font behind the flag | Local `next build` + `next start` (demo data), gzip -9, Edge. **Flag off:** no Fira module in the build, no font preloads, fetched fonts unchanged (Inter latin 48,256 B + Plex 400 latin 14,708 B); public CSS 14,284 → 14,397 B, JS 187,056 B. **Flag on:** Fira 400/600/800 preloaded and fetched (23,872 + 24,844 + 25,048 B) plus Plex, no Inter: 88,472 B of fonts, inside the 100 KB budget; public CSS 14,649 B, JS 187,154 B. Preloads verified with the Windows manifest bug patched locally (see 05, F6) |

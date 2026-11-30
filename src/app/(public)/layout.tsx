@@ -7,6 +7,7 @@ import { AnalyticsTracker } from '@/components/tracker';
 import { headers } from 'next/headers';
 import { siteOrigin } from '@/lib/seo';
 import { designV2 } from '@/lib/design';
+import { designFontClass } from 'xarmoured-design-fonts';
 export const dynamic = 'force-dynamic';
 export async function generateMetadata() {
   const seo = (await listRecords('seo', true))[0]?.data || {};
@@ -42,7 +43,10 @@ export default async function PublicLayout({ children }: { children: React.React
         )
       : null;
   return (
-    <div className="public-site" data-design={designV2 ? 'v2' : undefined}>
+    <div
+      className={designFontClass ? `public-site ${designFontClass}` : 'public-site'}
+      data-design={designV2 ? 'v2' : undefined}
+    >
       {origin && (
         <script
           nonce={nonce}
