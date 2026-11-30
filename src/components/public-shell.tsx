@@ -3,6 +3,8 @@
 import Link from 'next/link';
 import { ArrowUpRight, ChevronDown } from 'lucide-react';
 import { Brand } from './ui';
+import { BrandMark } from './v2/brand-mark';
+import { designV2 } from '@/lib/design';
 import {
   DesktopNav,
   HeaderStateProvider,
@@ -95,7 +97,7 @@ export function PublicHeader({
     <header className="public-header">
       <HeaderStateProvider>
         <div className="public-nav">
-          <Brand />
+          {designV2 ? <BrandMark /> : <Brand />}
           <DesktopNav nav={nav} panel={panel} />
           <div className="xa-nav-actions">
             <ThemeControl />
@@ -143,7 +145,7 @@ export function PublicFooter({
   return (
     <footer className="public-footer wrap">
       <div className="xa-footer-brand">
-        <Brand />
+        {designV2 ? <BrandMark /> : <Brand />}
         <p>
           Cybersecurity engineering.
           <br />

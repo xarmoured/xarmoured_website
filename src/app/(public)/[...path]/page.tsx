@@ -19,6 +19,13 @@ import { enquiryTopics, researchAttribution } from '@/lib/capabilities';
 import { ProtocolPage, PartnersPage, SolutionsPage } from '@/components/company-pages';
 import { MaturityTag, DirectionList } from '@/components/protocol';
 import { Breadcrumbs, DetailSchema, pageMetadata } from '@/lib/seo';
+import { designV2 } from '@/lib/design';
+import { ServiceDetailV2, ServicesIndexV2 } from '@/components/v2/services';
+import { AssessmentV2 } from '@/components/v2/assessment';
+import { ResearchDetailV2, ResearchIndexV2 } from '@/components/v2/research';
+import { SampleReportV2 } from '@/components/v2/sample-report';
+import { ProtocolV2 } from '@/components/v2/protocol';
+import { publicTag } from '@/lib/public-data';
 export async function generateMetadata({
   params,
   searchParams,
@@ -142,6 +149,17 @@ export default async function PublicPage({
   );
   if (section === 'protocol' || section === 'partners') {
     const page = await getRecord('pages', section, !previewPage);
+    if (designV2 && section === 'protocol')
+      return (
+        <>
+          {previewBanner}
+          <ProtocolV2
+            extra={page?.data.content}
+            salesEmail={settings.sales_email}
+            breadcrumbs={<Breadcrumbs items={[{ label: 'Protocol', href: '/protocol' }]} />}
+          />
+        </>
+      );
     return section === 'protocol' ? (
       <>
         {previewBanner}
@@ -162,6 +180,19 @@ export default async function PublicPage({
         : topic === 'partnership'
           ? enquiryTopics.partnership
           : '';
+    if (designV2)
+      return (
+        <AssessmentV2
+          settings={settings}
+          services={(await listRecords('services', true)).map((r) => r.title)}
+          defaultService={defaultService}
+          demo={isDemo}
+          nonce={nonce}
+          breadcrumbs={
+            <Breadcrumbs items={[{ label: 'Request an assessment', href: '/assessment' }]} />
+          }
+        />
+      );
     return (
       <div className="wrap section form-page">
         <div>
@@ -403,6 +434,83 @@ export default async function PublicPage({
                 .includes(f.id)
             )
           : [];
+      if (designV2 && section === 'research') {
+        const wanted = String(r.data.related_services || '')
+          .split(/\r?\n/)
+          .map((x) => x.trim());
+        const services = r.data.related_services ? await listRecords('services', true) : [];
+        return (
+          <>
+            {query.preview === 'true' && (
+              <div className="preview-banner">
+                Private preview. This content may not be published.{' '}
+                <Link href={`/admin/${module}/${r.id}`}>Return to editor</Link>
+              </div>
+            )}
+            <ResearchDetailV2
+              record={r}
+              relatedServices={services.filter((x) => wanted.includes(x.slug))}
+              breadcrumbs={
+                <Breadcrumbs
+                  items={[
+                    { label: 'Research', href: '/research' },
+                    { label: r.title, href: `/research/${r.slug}` },
+                  ]}
+                />
+              }
+              schema={
+                query.preview !== 'true' && (
+                  <DetailSchema record={r} section={section} settings={settings} />
+                )
+              }
+            />
+          </>
+        );
+      }
+      if (designV2 && section === 'services') {
+        const wanted = (v: unknown) =>
+          String(v || '')
+            .split(/\r?\n/)
+            .map((x) => x.trim());
+        const [research, services] = await Promise.all([
+          r.data.related_research ? listRecords('research', true) : [],
+          r.data.related_services ? listRecords('services', true) : [],
+        ]);
+        return (
+          <>
+            {query.preview === 'true' && (
+              <div className="preview-banner">
+                Private preview. This content may not be published.{' '}
+                <Link href={`/admin/${module}/${r.id}`}>Return to editor</Link>
+              </div>
+            )}
+            <ServiceDetailV2
+              record={r}
+              faqs={selectedFaqs}
+              relatedResearch={research.filter((x) =>
+                wanted(r.data.related_research).includes(x.slug)
+              )}
+              relatedServices={services.filter(
+                (x) => x.id !== r.id && wanted(r.data.related_services).includes(x.slug)
+              )}
+              settings={settings}
+              breadcrumbs={
+                <Breadcrumbs
+                  items={[
+                    { label: 'Services', href: '/services' },
+                    { label: r.title, href: `/services/${r.slug}` },
+                  ]}
+                />
+              }
+              schema={
+                query.preview !== 'true' && (
+                  <DetailSchema record={r} section={section} settings={settings} />
+                )
+              }
+            />
+          </>
+        );
+      }
       const open =
         r.status === 'open' &&
         r.data.accept_applications !== false &&
@@ -692,6 +800,21 @@ export default async function PublicPage({
         </article>
       );
     }
+    if (designV2 && section === 'research')
+      return (
+        <ResearchIndexV2
+          records={data}
+          breadcrumbs={<Breadcrumbs items={[{ label: 'Research', href: '/research' }]} />}
+        />
+      );
+    if (designV2 && section === 'services')
+      return (
+        <ServicesIndexV2
+          services={data}
+          settings={settings}
+          breadcrumbs={<Breadcrumbs items={[{ label: 'Services', href: '/services' }]} />}
+        />
+      );
     return (
       <div className="wrap section">
         {intro(
@@ -984,6 +1107,30 @@ export default async function PublicPage({
               Date.parse(b.published_at || b.updated_at) -
               Date.parse(a.published_at || a.updated_at)
           )[0];
+    if (designV2) {
+      // File size for the download label: one HEAD request, cached for a day and cleared when a
+      // report is published. Any failure just leaves the size out.
+      let bytes: number | null = null;
+      const file = String(r?.data.file || '');
+      if (/^https?:\/\//.test(file))
+        try {
+          const head = await fetch(file, {
+            method: 'HEAD',
+            signal: AbortSignal.timeout(1500),
+            next: { revalidate: 86400, tags: [publicTag('reports')] },
+          });
+          bytes = head.ok ? Number(head.headers.get('content-length')) || null : null;
+        } catch {}
+      return (
+        <SampleReportV2
+          report={r}
+          bytes={bytes}
+          salesEmail={settings.sales_email}
+          previewBanner={previewBanner}
+          breadcrumbs={<Breadcrumbs items={[{ label: 'Sample report', href: '/sample-report' }]} />}
+        />
+      );
+    }
     return (
       <div className="wrap section">
         {previewBanner}

@@ -101,6 +101,12 @@ Recommended: ship F1 with option C first (safe), then trial A or B on staging an
 - Keep `AnalyticsTracker`. It is small and already uses `keepalive`.
 
 ### F6 · Fonts
+> **Done behind the flag (Phase 2.2).** `src/design/fonts-v2.ts` loads Fira Sans 400/600/800 (latin WOFF2 from `@fontsource/fira-sans`) through `next/font/local` with an Arial metric-matched fallback; Plex Mono 400 keeps loading from `public-base.css`. Deviations from the list below: **all three Fira weights preload**, because next/font preloads per family and splitting 600 into its own family breaks weight matching (600 is the nav and button weight, so above the fold anyway). **Inter stays for v1** until Phase 4 removes v1; with the flag on, public pages fetch no Inter.
+>
+> How the flag reaches fonts: next/font preloads every font in a layout's module graph, applied or not, so a runtime `if` would make production preload 74 KB of unused Fira. `next.config.ts` therefore aliases `xarmoured-design-fonts` to `fonts-v2.ts` or `fonts-v1.ts` (empty) at build time, for webpack and Turbopack, and adds the target to webpack's cache version so flipping the flag never reuses the other build's resolution.
+>
+> Windows caveat: in the installed Next 16, `next-font-manifest-plugin` matches `'/next-font-loader/index.js?'` with forward slashes, so **Windows builds emit no font preloads at all**. Linux builds (Vercel, CI) are unaffected. Local checks used a temporary patch to that line; check preloads on staging, not on a Windows build.
+
 - Self-host Fira Sans 400/600/800 and IBM Plex Mono 400, latin subset, WOFF2.
 - Load them with `next/font/local` (or `next/font` with the fontsource files) so they are preloaded and get a metric-adjusted fallback, which removes the swap shift.
 - Preload only 400 and 800. 600 and the mono can load normally.
@@ -110,6 +116,8 @@ Recommended: ship F1 with option C first (safe), then trial A or B on staging an
 Split the catch-all into `services/[slug]`, `research/[slug]`, `careers/[slug]`, `resources/[slug]`, `industries/[slug]`, `protocol`, `assessment`, `security`, `sample-report`, with `generateStaticParams` from published slugs. Keep the catch-all for CMS `pages` only. Route-level 404s become simpler too.
 
 ### F8 · Assets
+> **Done (Phase 2.3).** One source, `src/design/brand-mark.svg` (the prototype's octagon with the X redrawn to the logo's proportions). `scripts/build-icons.mjs` generates `src/app/icon.svg` (338 B, replaces the 132,854 B `icon.png`), `apple-icon.png` (19,455 → 2,313 B), `favicon.ico` (16/32/48, 10,669 → 1,932 B) and `public/logo.png` for JSON-LD (132,854 → 4,189 B). `public/Bold Orange X Octagon Logo.png` (658 KB) is deleted. `og-image.jpg` is unchanged. The icons apply to v1 too: they show the same mark the PNGs did.
+
 Replace `logo.png` with an SVG mark and generate the icon set from it. Keep `og-image.jpg` at about 1200 × 630, under 150 KB. No other images are needed on the homepage.
 
 ## Measuring

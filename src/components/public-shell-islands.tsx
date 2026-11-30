@@ -15,6 +15,8 @@ import { usePathname } from 'next/navigation';
 import Link from 'next/link';
 import { Menu, X, ChevronDown, Sun, Moon, Monitor } from 'lucide-react';
 import { Brand } from './ui';
+import { BrandMark } from './v2/brand-mark';
+import { designV2 } from '@/lib/design';
 
 export function ThemeControl() {
   const [theme, setTheme] = useState('system');
@@ -231,7 +233,7 @@ export function MobileMenu({ children }: { children: ReactNode }) {
       onClose={() => setMenu(false)}
     >
       <div className="xa-mobile-top">
-        <Brand />
+        {designV2 ? <BrandMark /> : <Brand />}
         <button aria-label="Close navigation" onClick={() => setMenu(false)}>
           <X />
         </button>

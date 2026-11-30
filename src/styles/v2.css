@@ -1,0 +1,261 @@
+/* v2 component styles (docs/v2/02-components.md). Every rule is scoped under
+   .public-site[data-design='v2'], so nothing here applies unless NEXT_PUBLIC_DESIGN_V2=true.
+   tests/design-tokens.test.ts checks the scope. */
+
+.public-site[data-design='v2'] .brand-mark {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-3);
+  color: var(--ink);
+  font-family: var(--font-sans);
+  font-size: 1.0625rem;
+  font-weight: 800;
+  letter-spacing: 0.01em;
+  line-height: 1;
+  text-decoration: none;
+}
+.public-site[data-design='v2'] .brand-mark svg {
+  flex: none;
+  width: 30px;
+  height: 30px;
+}
+
+/* ---------- Focus: 2 px cyan, 4 px offset, on the unclipped element ---------- */
+.public-site[data-design='v2'] :focus-visible {
+  outline: 2px solid var(--verify);
+  outline-offset: 4px;
+}
+
+/* ---------- Button: the octagon lives on ::before so the focus outline is never clipped ---------- */
+.public-site[data-design='v2'] .v2-button {
+  position: relative;
+  isolation: isolate;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: 48px;
+  padding: 0 22px;
+  border: 0;
+  background: none;
+  color: var(--on-signal);
+  font: 600 var(--text-ui) / 1 var(--font-sans);
+  text-decoration: none;
+  cursor: pointer;
+}
+.public-site[data-design='v2'] .v2-button::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: var(--signal);
+  clip-path: var(--shape-octagon);
+  transition:
+    background var(--duration-fast) var(--ease-out),
+    transform var(--duration-fast) var(--ease-out);
+}
+.public-site[data-design='v2'] .v2-button:hover::before {
+  background: var(--signal-hover);
+}
+.public-site[data-design='v2'] .v2-button:active::before {
+  transform: scale(0.97);
+}
+.public-site[data-design='v2'] .v2-button:disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
+}
+
+/* ---------- Link ---------- */
+.public-site[data-design='v2'] .v2-link {
+  color: inherit;
+  font-weight: 600;
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 6px;
+  text-decoration-color: var(--control);
+  transition: text-decoration-color var(--duration-fast) var(--ease-out);
+}
+.public-site[data-design='v2'] .v2-link:hover {
+  text-decoration-color: var(--signal);
+}
+.public-site[data-design='v2'] .v2-link-standalone {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  font-size: var(--text-ui);
+}
+
+/* ---------- Tag: mini octagon + sentence-case text ---------- */
+.public-site[data-design='v2'] .v2-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  color: var(--ink-2);
+  font: 600 var(--text-meta) / 1 var(--font-sans);
+  white-space: nowrap;
+}
+.public-site[data-design='v2'] .v2-tag i {
+  display: block;
+  flex: none;
+  width: 10px;
+  height: 10px;
+  clip-path: var(--shape-marker);
+  background: var(--control);
+}
+.public-site[data-design='v2'] .v2-tag[data-value='available'] i {
+  background: var(--verify);
+}
+.public-site[data-design='v2'] .v2-tag[data-value='development'] i {
+  background: transparent;
+  box-shadow: inset 0 0 0 2px var(--warn);
+}
+.public-site[data-design='v2'] .v2-tag[data-value='planned'] i {
+  background: transparent;
+  box-shadow: inset 0 0 0 2px var(--control);
+}
+.public-site[data-design='v2'] .v2-tag[data-value='critical'] i,
+.public-site[data-design='v2'] .v2-tag[data-value='high'] i {
+  background: var(--risk);
+}
+.public-site[data-design='v2'] .v2-tag[data-value='medium'] i {
+  background: var(--warn);
+}
+
+/* ---------- Panel: top-right corner cut, 1 px border painted underneath ---------- */
+.public-site[data-design='v2'] .v2-panel {
+  position: relative;
+  isolation: isolate;
+  padding: var(--space-6);
+}
+.public-site[data-design='v2'] .v2-panel::before,
+.public-site[data-design='v2'] .v2-panel::after {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  clip-path: var(--shape-corner);
+}
+.public-site[data-design='v2'] .v2-panel::before {
+  inset: 0;
+  background: var(--rule);
+}
+.public-site[data-design='v2'] .v2-panel::after {
+  inset: 1px;
+  background: var(--raised);
+}
+
+/* ---------- SectionHead: heading left, the sentence that matters right ---------- */
+.public-site[data-design='v2'] .v2-section-head {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: var(--space-7);
+  align-items: end;
+  margin-bottom: var(--space-7);
+}
+.public-site[data-design='v2'] .v2-section-head :is(h2, h3) {
+  max-width: 16ch;
+  margin: 0;
+  color: var(--ink);
+  font-size: var(--text-h2);
+  font-weight: 800;
+  line-height: var(--leading-tight);
+  letter-spacing: var(--tracking-display);
+  text-wrap: balance;
+}
+.public-site[data-design='v2'] .v2-section-head h3 {
+  font-size: var(--text-h3);
+}
+.public-site[data-design='v2'] .v2-section-head p {
+  max-width: 48ch;
+  margin: 0;
+  color: var(--ink-2);
+  line-height: var(--leading-body);
+}
+
+/* ---------- IndexList: rows, not cards. The orange line is the path motif at small scale ---------- */
+.public-site[data-design='v2'] .v2-index {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border-top: 1px solid var(--rule);
+}
+.public-site[data-design='v2'] .v2-index li {
+  border-bottom: 1px solid var(--rule);
+}
+.public-site[data-design='v2'] .v2-index a {
+  position: relative;
+  display: grid;
+  /* Fractional end column: every row's columns line up whatever its tag or action. */
+  grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.4fr) minmax(0, 0.45fr);
+  gap: var(--space-6);
+  align-items: baseline;
+  padding: var(--space-6) 0;
+  color: inherit;
+  text-decoration: none;
+}
+.public-site[data-design='v2'] .v2-index a::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  bottom: -1px;
+  width: 100%;
+  height: 2px;
+  background: var(--signal);
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform var(--duration-base) var(--ease-out);
+}
+.public-site[data-design='v2'] .v2-index a:hover::after,
+.public-site[data-design='v2'] .v2-index a:focus-visible::after {
+  transform: scaleX(1);
+}
+.public-site[data-design='v2'] .v2-index :is(h2, h3, h4) {
+  margin: 0;
+  color: var(--ink);
+  font-size: var(--text-h3);
+  font-weight: 800;
+  line-height: 1.15;
+  letter-spacing: -0.015em;
+}
+.public-site[data-design='v2'] .v2-index-lead {
+  display: block;
+  margin-bottom: var(--space-2);
+  color: var(--signal-text);
+  font: 400 var(--text-small) / 1.4 var(--font-mono);
+}
+.public-site[data-design='v2'] .v2-index-body {
+  display: grid;
+  gap: var(--space-2);
+  color: var(--ink-2);
+  line-height: var(--leading-body);
+}
+.public-site[data-design='v2'] .v2-index-meta {
+  font-size: var(--text-small);
+}
+.public-site[data-design='v2'] .v2-index-end {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-4);
+  align-items: center;
+  justify-content: flex-end;
+}
+.public-site[data-design='v2'] .v2-index-action {
+  color: var(--signal-text);
+  font-size: var(--text-small);
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+@media (max-width: 1039px) {
+  .public-site[data-design='v2'] .v2-section-head {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-4);
+  }
+}
+@media (max-width: 719px) {
+  .public-site[data-design='v2'] .v2-index a {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-3);
+  }
+  .public-site[data-design='v2'] .v2-index-end {
+    justify-content: flex-start;
+  }
+}
