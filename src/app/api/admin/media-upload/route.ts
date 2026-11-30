@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { revalidatePath } from 'next/cache';
+import { revalidatePublic } from '@/lib/public-data';
 import { currentUser, supabase, isDemo } from '@/lib/server';
 import { can } from '@/lib/modules';
 import { readLimitedForm } from '@/lib/body-limit';
@@ -66,6 +67,7 @@ export async function POST(req: Request) {
       await db.storage.from(bucket).remove([path]);
       throw new Error('Unable to save asset metadata.');
     }
+    revalidatePublic('media');
     revalidatePath('/admin/media');
     return NextResponse.json({ ok: true, id, url });
   } catch (e) {

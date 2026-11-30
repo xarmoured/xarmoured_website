@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { revalidatePath } from 'next/cache';
+import { revalidatePublic } from '@/lib/public-data';
 import { currentUser, getRecord, supabase, isDemo, demoChange } from '@/lib/server';
 import { can } from '@/lib/modules';
 export async function POST(req: Request) {
@@ -85,6 +86,7 @@ export async function POST(req: Request) {
         if (archive) throw new Error('File deleted. Metadata cleanup failed; retry archive.');
       }
     }
+    revalidatePublic(module);
     revalidatePath('/', 'layout');
     return NextResponse.json({ ok: true, id: resultId });
   } catch (e) {

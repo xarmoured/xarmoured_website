@@ -6,6 +6,7 @@ import { redirect } from 'next/navigation';
 import { cache } from 'react';
 import { can, type Role, type RecordData } from './modules';
 import { demoSeed } from './demo';
+import { cachedPublicRecords, cachedPublicSettings } from './public-data';
 import { readFile, writeFile, mkdir } from 'node:fs/promises';
 import path from 'node:path';
 export const isDemo =
@@ -121,6 +122,15 @@ export async function listRecords(module: string, publicOnly = false): Promise<R
     );
   }
   if (!configured) return [];
+  if (publicOnly && module !== 'activity') {
+    // Public reads go through the anonymous, cached data layer (src/lib/public-data.ts).
+    // Copy the array: ordered() sorts in place and the cached value is shared.
+    const rows = [...(await cachedPublicRecords(module))];
+    return ordered(
+      module,
+      rows.filter((r) => publicVisible(module, r))
+    );
+  }
   if (!publicOnly) await requireUser(`${module}:read`);
   const db = await supabase();
   let query = db
@@ -181,10 +191,7 @@ export async function dashboardCounts() {
 export const siteSettings = cache(async () => {
   if (isDemo) return (await listRecords('settings', true))[0]?.data || {};
   if (!configured) return {};
-  const db = await supabase();
-  const { data, error } = await db.rpc('public_site_settings');
-  if (error) throw new Error('Unable to load company settings. Apply the database migrations.');
-  return (data || {}) as Record<string, any>;
+  return cachedPublicSettings();
 });
 export async function internalEmailTemplates() {
   if (isDemo) return (await listRecords('settings', true))[0]?.data || {};
