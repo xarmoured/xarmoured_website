@@ -8,31 +8,8 @@ import {
   MaturityTag,
 } from '@/components/protocol';
 import { Markdown } from '@/components/markdown';
-import { validationQuestions, maturityDefinitions } from '@/lib/capabilities';
+import { validationQuestions, maturityDefinitions, designGoals } from '@/lib/capabilities';
 import type { RecordData } from '@/lib/modules';
-
-const designGoals: [string, string][] = [
-  [
-    'Evidence lineage',
-    'Every finding traces back to the evidence behind it, and forward to its fix.',
-  ],
-  [
-    'Assessment history',
-    'What was tested, when and under what scope stays visible across engagements.',
-  ],
-  [
-    'Findings lifecycle',
-    'From discovery through validation, remediation and closure, with explicit states.',
-  ],
-  [
-    'Remediation tracking',
-    'Fixes tracked against the underlying cause, not just the status of a ticket.',
-  ],
-  [
-    'Retest verification',
-    'Each retest repeats the original path and records resolved, partially resolved or open.',
-  ],
-];
 
 export function ProtocolPage({ extra }: { extra?: string }) {
   return (
