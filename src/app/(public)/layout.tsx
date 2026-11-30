@@ -9,6 +9,8 @@ import { AnalyticsTracker } from '@/components/tracker';
 import { headers } from 'next/headers';
 import { siteOrigin } from '@/lib/seo';
 import { designV2 } from '@/lib/design';
+import { SiteHeader } from '@/components/v2/site-header';
+import { SiteFooter } from '@/components/v2/site-footer';
 import { designFontClass } from 'xarmoured-design-fonts';
 export const dynamic = 'force-dynamic';
 export async function generateMetadata() {
@@ -102,7 +104,16 @@ export default async function PublicLayout({ children }: { children: React.React
           }}
         />
       )}
-      <PublicHeader settings={settings} links={links} services={services} categories={categories} />
+      {designV2 ? (
+        <SiteHeader settings={settings} links={links} services={services} />
+      ) : (
+        <PublicHeader
+          settings={settings}
+          links={links}
+          services={services}
+          categories={categories}
+        />
+      )}
       {isDemo && (
         <div className="demo-banner">
           DEVELOPMENT DEMO · All sample jobs, research, leads, and applications are fictional.
@@ -117,7 +128,11 @@ export default async function PublicLayout({ children }: { children: React.React
         </div>
       )}
       <main id="main">{children}</main>
-      <PublicFooter settings={settings} links={links} services={services} />
+      {designV2 ? (
+        <SiteFooter settings={settings} links={links} services={services} />
+      ) : (
+        <PublicFooter settings={settings} links={links} services={services} />
+      )}
       <AnalyticsTracker />
     </div>
   );

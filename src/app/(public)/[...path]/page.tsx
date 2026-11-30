@@ -25,6 +25,7 @@ import { AssessmentV2 } from '@/components/v2/assessment';
 import { ResearchDetailV2, ResearchIndexV2 } from '@/components/v2/research';
 import { SampleReportV2 } from '@/components/v2/sample-report';
 import { ProtocolV2 } from '@/components/v2/protocol';
+import { AboutV2, CmsPageV2 } from '@/components/v2/company';
 import { publicTag } from '@/lib/public-data';
 export async function generateMetadata({
   params,
@@ -1013,6 +1014,18 @@ export default async function PublicPage({
   if (section === 'about') {
     const team = await listRecords('team', true);
     const page = await getRecord('pages', 'about', !previewPage);
+    if (designV2)
+      return (
+        <>
+          {previewBanner}
+          <AboutV2
+            page={page}
+            team={team}
+            settings={settings}
+            breadcrumbs={<Breadcrumbs items={[{ label: 'Company', href: '/about' }]} />}
+          />
+        </>
+      );
     return (
       <div className="wrap section">
         {previewBanner}
@@ -1167,6 +1180,29 @@ export default async function PublicPage({
   if (['privacy', 'terms', 'labs'].includes(section)) {
     if (section === 'labs' && !settings.labs_enabled) notFound();
     const page = await getRecord('pages', section, !previewPage);
+    const legalFallback =
+      section === 'privacy'
+        ? 'Assessment and career forms collect the information you choose to submit so Xarmoured can review your request or application. Resumes and internal business records are restricted to authorized administrators. Contact the company to request access or deletion. A complete retention and privacy policy must be reviewed before production launch.'
+        : section === 'terms'
+          ? 'Engagement scope, authorization, confidentiality, and commercial terms are agreed separately before testing begins. Website information does not authorize security testing. Contact Xarmoured to discuss an engagement.'
+          : 'Our tooling grows from the problems we encounter during real security work.';
+    if (designV2) {
+      const title = page?.title || section[0].toUpperCase() + section.slice(1);
+      return (
+        <>
+          {previewBanner}
+          <CmsPageV2
+            title={title}
+            summary={page?.data.summary}
+            content={page?.data.content}
+            fallback={legalFallback}
+            cta={section === 'labs'}
+            salesEmail={settings.sales_email}
+            breadcrumbs={<Breadcrumbs items={[{ label: title, href: `/${section}` }]} />}
+          />
+        </>
+      );
+    }
     return (
       <div className="wrap section narrow">
         {previewBanner}
@@ -1190,6 +1226,19 @@ export default async function PublicPage({
     );
   }
   const page = await getRecord('pages', section, !previewPage);
+  if (page && designV2)
+    return (
+      <>
+        {previewBanner}
+        <CmsPageV2
+          title={page.data.headline || page.title}
+          summary={page.data.summary}
+          content={page.data.content}
+          salesEmail={settings.sales_email}
+          breadcrumbs={<Breadcrumbs items={[{ label: page.title, href: `/${section}` }]} />}
+        />
+      </>
+    );
   if (page)
     return (
       <div className="wrap section narrow">
