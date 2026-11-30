@@ -70,3 +70,20 @@ JavaScript (148 KB on content pages, 201 KB on `/assessment`) and CSS (22 KB) ar
 
 Also measured but separate from the design: the TBT and the 148 KB of JavaScript are framework and header-island code that both builds share (see 1.6 above); the 90 KB JS budget needs work outside the visual layer.
 
+### Option 1 tried: preload Fira 400 and 800 only (30 Nov 2026)
+
+`src/design/fonts-v2.ts` now makes two `next/font/local` calls that declare the same `font-family` ("Xarmoured Fira Sans"): 400 and 800 preloaded, 600 not. One family keeps weight matching exact; in the browser the lead paragraph uses the 400 face, nav links 600 and headings 800, all loaded.
+
+The comparison above was taken on Windows builds, which emit no font preloads at all (05, F6), so for this run the manifest plugin was patched to behave as on Linux and restored afterwards. Lighthouse reports confirm the setup: three fonts preloaded in the "before" build, two in the "after" build with 600 starting about 55 ms later. Same method as above, five runs per route, median:
+
+| Route | LCP three preloads → two | Score |
+|---|---|---|
+| `/` | 3.04 → 2.93 s | 94 → 93 |
+| `/services` | 2.76 → 2.90 s | 96 → 89 |
+| `/research` | 2.77 → 2.65 s | 95 → 96 |
+| `/assessment` | 3.19 → 3.18 s | 92 → 90 |
+
+**Result: neutral within run-to-run noise** (TBT alone moved by up to 200 ms between runs of the same build). It is kept because it matches F6 and removes one file from the critical path at no cost, but it does not close the LCP gap: the LCP is still text waiting for the font swap. Option 2 (`display: 'optional'`) addresses that directly and is the next decision.
+
+A side finding: with preloads (Linux behaviour) v2's first contentful paint is much earlier than in the Windows comparison above (homepage 1.85 → 1.38 s, `/services` 1.54 → 0.92 s), so production on Vercel should fare better than the first table suggests.
+
