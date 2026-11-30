@@ -178,7 +178,7 @@ export function ProtocolPage({ extra }: { extra?: string }) {
   );
 }
 
-const collaborators: [string, string, string][] = [
+export const collaborators: [string, string, string][] = [
   [
     'Security consultancies',
     'Collaboration on application, API and Android assessments, agreed case by case.',
@@ -253,7 +253,7 @@ export function PartnersPage() {
   );
 }
 
-const audiences: {
+export const audiences: {
   title: string;
   text: string;
   delivers: string[];
