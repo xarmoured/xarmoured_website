@@ -91,7 +91,9 @@ Recommended: ship F1 with option C first (safe), then trial A or B on staging an
 - Check whether public pages use Tailwind utilities at all. If not, keep Tailwind for admin only.
 
 ### F5 · Cut public JavaScript
-> **Partly done (Phase 1.5).** `Reveal` is gone from public pages (now plain elements) and lives in `src/components/motion.tsx` for the admin dashboard only; `Status` is a plain span. No public route chunk contains framer-motion. The header/footer split into server components is still open (PR 1.6).
+> **Partly done (Phase 1.5).** `Reveal` is gone from public pages (now plain elements) and lives in `src/components/motion.tsx` for the admin dashboard only; `Status` is a plain span. No public route chunk contains framer-motion.
+>
+> **Header and footer done (Phase 1.6).** `src/components/public-shell.tsx` is now a server component. Its client islands live in `src/components/public-shell-islands.tsx`: `ThemeControl`, `DesktopNav` (services button, `aria-current` links and the services panel), `MenuToggle` and `MobileMenu` (the dialog and its focus trap), sharing open state through `HeaderStateProvider`. The menu links are server-rendered children; a click on any link inside the panel or dialog closes it. The footer ships as HTML only. `ProcessRail`, `IndexList` and `FindingCard` are still open.
 
 - Delete `Reveal` from public pages. Make `Status` a plain span. framer-motion then only loads in admin (`content-order.tsx`).
 - Split `public-shell.tsx` into a server `SiteHeader` and `SiteFooter` plus two islands: the menu dialog and the services panel.
