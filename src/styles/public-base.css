@@ -673,6 +673,13 @@ summary::-webkit-details-marker {
   margin-bottom: 20px;
   font-size: 13px;
 }
+/* Set for one frame while the theme changes (src/lib/theme.ts), so colours jump to the new theme
+   instead of fading through in-between values that fail contrast. */
+:root[data-theme-switching] *,
+:root[data-theme-switching] *::before,
+:root[data-theme-switching] *::after {
+  transition: none !important;
+}
 .honeypot {
   position: absolute !important;
   left: -9999px !important;

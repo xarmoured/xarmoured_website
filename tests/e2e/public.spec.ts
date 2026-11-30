@@ -1,4 +1,4 @@
-import { test, expect } from '@playwright/test';
+import { test, expect, type Page } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 test('boundary states, lifecycle and report anatomy are operable', async ({ page }) => {
   await page.goto('/');
@@ -61,6 +61,20 @@ test('journal filters and empty resources remain useful', async ({ page }) => {
   await page.goto('/services/web-application/unmapped');
   await expect(page.getByRole('heading', { name: 'This page isn’t here.' })).toBeVisible();
 });
+/**
+ * Waits for running CSS transitions (theme fades, stage changes) to finish, so axe measures the
+ * colours people see at rest rather than an in-between frame. Infinite animations are ignored.
+ */
+async function settled(page: Page) {
+  await page.evaluate(() =>
+    Promise.all(
+      document
+        .getAnimations()
+        .filter((a) => a instanceof CSSTransition)
+        .map((a) => a.finished.catch(() => undefined))
+    )
+  );
+}
 test('public pages have no serious accessibility violations in both themes', async ({ page }) => {
   test.setTimeout(600000);
   for (const theme of ['dark', 'light'])
@@ -78,6 +92,7 @@ test('public pages have no serious accessibility violations in both themes', asy
     ]) {
       await page.goto(route);
       await page.getByRole('combobox', { name: 'Color theme' }).selectOption(theme);
+      await settled(page);
       const results = await new AxeBuilder({ page })
         .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
         .analyze();
