@@ -1,6 +1,6 @@
 # 05 · Performance
 
-No speed numbers are claimed here. These findings come from reading the code. Measure the baseline (last section) before changing anything, so the improvement can be shown rather than asserted.
+No speed numbers are claimed here as a baseline. These findings come from reading the code. One spot check: on 30 Nov 2026 a single curl run against production showed 1.1–2.4 s to first byte on every public page tested, with `cache-control: private, no-store`. That is enough to rank F1–F3 first, and it also hurts search crawling (see [08-seo-aeo.md](08-seo-aeo.md), S6), but it is not the baseline. Measure the baseline (last section) before changing anything, so the improvement can be shown rather than asserted.
 
 ## Why v1 is slower than it needs to be
 

@@ -5,7 +5,7 @@ import { headers } from 'next/headers';
 export const metadata: Metadata = {
   title: {
     default: 'Xarmoured — Penetration Testing & Security Engineering',
-    template: '%s — Xarmoured',
+    template: '%s | Xarmoured',
   },
   description:
     'Manual penetration testing, actionable research, and security engineering. Built by practitioners.',

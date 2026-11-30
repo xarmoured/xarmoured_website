@@ -1,3 +1,5 @@
+> **v2:** the current audit, priorities and content plan are in [docs/v2/08-seo-aeo.md](v2/08-seo-aeo.md). It proposes one change to this policy: allowing `FAQPage` markup where the Q&A is visible (no rich-result promise). That needs the owner's sign-off before this file changes.
+
 # SEO strategy
 
 Use content-led service and research pages with useful scope and evidence. No doorway pages, invented articles or keyword stuffing. Dynamic metadata derives from published CMS SEO fields with meaningful route defaults; canonical uses the configured public origin. Twitter/OpenGraph share the same title/description/image. Query previews are noindex, excluded from tracking and sitemap.

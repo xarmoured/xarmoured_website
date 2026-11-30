@@ -1,10 +1,22 @@
 # 07 · Rollout
 
-Speed work ships first because it is invisible and low risk. The visual change ships behind a flag so it can be reviewed on the real CMS content before anyone outside sees it.
+Search fixes that need no design change (08, S1–S5) ship first, because each day they wait is a day of split or wasted indexing. Speed work follows because it is invisible and low risk. The visual change ships behind a flag so it can be reviewed on the real CMS content before anyone outside sees it.
 
 ## Phase 0 · Baseline (half a day)
 - Run the measurements in [05-performance.md](05-performance.md#measuring) on production and staging. Commit `docs/v2/perf-log.md`.
 - Screenshot every public route in both themes at 390 and 1440 px as the "before" set.
+
+## Phase 0.5 · Search hotfixes (one to two days, mostly in the CMS)
+Details and evidence in [08-seo-aeo.md](08-seo-aeo.md#blocking-issues-fix-before-any-content-work).
+
+| Step | Change | Done when |
+|---|---|---|
+| 0.5.1 | SEO → Site URL and `NEXT_PUBLIC_SITE_URL` set to `https://xarmoured.tech` (S1) | Canonical, `og:url`, sitemap, robots `Sitemap:` and JSON-LD `@id` all use the apex host; a smoke test asserts this |
+| 0.5.2 | Archive the seven duplicate root pages; add the 301s from the 08 table (S2) | Each old URL returns 301 to its `/resources` or `/industries` URL; the sitemap lists each page once |
+| 0.5.3 | FAQ answers written into the CMS page (S3) | `/faq` has real questions as `h2` with direct answers |
+| 0.5.4 | `llms.txt` generated from the CMS (S4) | Every link returns 200 directly, with no redirect |
+| 0.5.5 | security.txt configured (S5) | `/.well-known/security.txt` returns 200 with Contact, Expires and Canonical |
+| 0.5.6 | Search Console and Bing Webmaster Tools verified for the apex host; sitemap submitted | Both show the sitemap as read; URL Inspection on `/` reports the apex canonical as Google's choice |
 
 ## Phase 1 · Speed, no visual change
 Each line is one PR. All existing tests stay green: `npm run typecheck`, `npm run test`, `npm run build`, and `tests/production-smoke.mjs`.
@@ -34,11 +46,19 @@ In this order, each behind the flag: homepage (with `AttackPath`, `ProcessRail`,
 
 Each page PR includes before and after screenshots in both themes at 390 and 1440 px, and an axe run with zero violations.
 
+SEO rides along with every Phase 3 page PR: apply the content standard and per-PR checklist in [08-seo-aeo.md](08-seo-aeo.md), fix the title suffix (S7) and `og:type` (S10) when `seo.tsx` is first touched, and the structured-data changes when the page that carries them is rebuilt. Remove the public `loading.tsx` once pages are cached (S12).
+
 ## Phase 4 · Launch
 - Content review: every claim on every page checked against `brand-system.md` and `capabilities.ts`. Researcher names filled in on research rows. Reply-time promise confirmed.
 - Measure again with the same method as Phase 0. Record the comparison in `perf-log.md`.
 - Turn the flag on in production. Keep v1 components for one release so it can be switched back by environment variable.
 - Remove v1 public components and CSS in the following release.
+
+## Phase 5 · Grow (ongoing, after launch)
+- Publish the new pages in [08-seo-aeo.md](08-seo-aeo.md#new-pages-in-priority-order) in order, about two a month, each reviewed against the brand rules.
+- Expand each research write-up and get its URL added to the CVE and GHSA references.
+- IndexNow call on publish; analytics referrer bucket (S13).
+- Monthly: Search Console and Bing review, the AI-assistant question panel, and leads by landing page, recorded in `docs/v2/seo-log.md`.
 
 ## Acceptance criteria for v2 as a whole
 - Budgets in 05 met on the five measured routes, or each miss explained.
@@ -47,6 +67,7 @@ Each page PR includes before and after screenshots in both themes at 390 and 144
 - "Request an assessment" is the only name for the primary action across the site.
 - Every maturity label comes from `capabilities.ts`, every diagram is labelled illustrative, every research item credits its researcher.
 - Admin UI is visually and functionally unchanged.
+- One canonical host across canonical tags, sitemap, robots, `llms.txt` and JSON-LD; no page reachable at two URLs; every public page passes the 08 checklist; JSON-LD validates with no errors.
 
 ## Risks
 | Risk | Mitigation |
@@ -56,4 +77,6 @@ Each page PR includes before and after screenshots in both themes at 390 and 144
 | CSP change breaks Turnstile or hydration | Trial on staging first; keep nonces on form routes (option B) if in doubt |
 | 21st.dev components bring in heavy dependencies or unclear licences | The checklist in 02; bundle size check in each PR |
 | Fira Sans changes line breaks in CMS headlines | Review every CMS headline in Phase 4; headlines use `text-wrap: balance` |
+| Archiving duplicate pages loses rankings they had | 301 every old URL to the surviving page in the same step; check Search Console for 404s a week later |
+| SEO copy drifts into claims the company can't back | Every new page goes through the Phase 4 content review; the 08 checklist's last item |
 | The hero diagram misrepresents real work | It is labelled illustrative, and its scenario is a well-documented class: broken object-level authorization, listed first in the OWASP API Security Top 10 (2023) |

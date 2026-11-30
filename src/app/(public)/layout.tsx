@@ -27,6 +27,8 @@ export default async function PublicLayout({ children }: { children: React.React
   const nonce = (await headers()).get('x-nonce') || undefined;
   const now = new Date().toISOString().slice(0, 10);
   const seo = (await listRecords('seo', true))[0]?.data || {};
+  // One origin for canonicals, sitemap and JSON-LD (siteOrigin normalizes the configured URL).
+  const origin = seo.site_url ? await siteOrigin() : '';
   const banner =
     settings.announcements_enabled !== false
       ? announcements.find(
@@ -37,7 +39,7 @@ export default async function PublicLayout({ children }: { children: React.React
       : null;
   return (
     <div className="public-site">
-      {seo.site_url && (
+      {origin && (
         <script
           nonce={nonce}
           type="application/ld+json"
@@ -46,12 +48,22 @@ export default async function PublicLayout({ children }: { children: React.React
               {
                 '@context': 'https://schema.org',
                 '@type': 'ProfessionalService',
-                '@id': `${seo.site_url.replace(/\/$/, '')}/#organization`,
+                '@id': `${origin}/#organization`,
                 name: settings.company || 'Xarmoured',
-                url: seo.site_url,
-                logo: `${seo.site_url.replace(/\/$/, '')}/logo.png`,
+                url: origin,
+                logo: `${origin}/logo.png`,
                 ...(seo.organization ? { description: seo.organization } : {}),
-                ...(settings.sales_email ? { email: settings.sales_email } : {}),
+                ...(settings.sales_email
+                  ? {
+                      email: settings.sales_email,
+                      contactPoint: {
+                        '@type': 'ContactPoint',
+                        contactType: 'sales',
+                        email: settings.sales_email,
+                        url: `${origin}/assessment`,
+                      },
+                    }
+                  : {}),
                 ...(settings.country
                   ? { address: { '@type': 'PostalAddress', addressCountry: settings.country } }
                   : {}),
@@ -62,16 +74,19 @@ export default async function PublicLayout({ children }: { children: React.React
                   'Remediation validation and retesting',
                   'Security research and responsible vulnerability disclosure',
                 ],
-                sameAs: [settings.linkedin, settings.github, settings.twitter, settings.youtube].filter(
-                  Boolean
-                ),
+                sameAs: [
+                  settings.linkedin,
+                  settings.github,
+                  settings.twitter,
+                  settings.youtube,
+                ].filter(Boolean),
               },
               {
                 '@context': 'https://schema.org',
                 '@type': 'WebSite',
                 name: settings.company || 'Xarmoured',
-                url: seo.site_url,
-                publisher: { '@id': `${seo.site_url.replace(/\/$/, '')}/#organization` },
+                url: origin,
+                publisher: { '@id': `${origin}/#organization` },
               },
             ]).replaceAll('<', '\\u003c'),
           }}

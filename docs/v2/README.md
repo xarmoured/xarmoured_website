@@ -1,6 +1,6 @@
 # Xarmoured design v2
 
-The design upgrade for the public site at xarmoured.tech. It makes the site look like Xarmoured and nobody else, and makes it noticeably faster, without changing what the company claims.
+The design upgrade for the public site at xarmoured.tech. It makes the site look like Xarmoured and nobody else, makes it noticeably faster, and makes it findable in search engines and AI assistants, without changing what the company claims.
 
 "v2" here means the second generation of the **public site design**. It is unrelated to the numbered SQL seeds (`xarmoured_initial_seed_v2_company_only.sql` and so on).
 
@@ -15,6 +15,7 @@ The design upgrade for the public site at xarmoured.tech. It makes the site look
 | [05-performance.md](05-performance.md) | What makes v1 slow (with file references), budgets, and the fix list |
 | [06-ux-accessibility.md](06-ux-accessibility.md) | Conversion path, navigation, copy rules, forms, WCAG 2.2 AA checklist |
 | [07-rollout.md](07-rollout.md) | Phased plan as PR-sized steps, acceptance criteria, risks |
+| [08-seo-aeo.md](08-seo-aeo.md) | Search and AI-assistant visibility: live-site audit, blocking fixes, page map, content standard, structured data, authority, measurement |
 | [tokens.css](tokens.css) | Drop-in custom properties for both themes |
 | [prototype/index.html](prototype/index.html) | Static homepage reference. Open it in a browser; screenshots in `prototype/screens/` |
 
@@ -39,7 +40,10 @@ These rules come from `docs/brand-system.md` and still bind every v2 decision:
 - **Distinct:** someone who sees one button, one tag or one diagram fragment can tell it is Xarmoured.
 - **Clear:** a visitor can tell what is for sale, how it works and how to start, within one screen on mobile.
 - **Accessible:** WCAG 2.2 AA in both themes, keyboard-complete, reduced motion respected.
+- **Found:** one canonical host, no duplicate pages, every money page answering its buyer question directly, and valid structured data. See [08-seo-aeo.md](08-seo-aeo.md). Traffic and ranking results are measured in Search Console, not claimed.
 
 ## How these docs were produced
 
 Written from a read-through of this repository (Next.js 16, React 19, Tailwind 4, Supabase) and the live homepage on 30 Nov 2026. The prototype was rendered in Chromium at 1440 px and 390 px in both themes with no console errors and no horizontal overflow. It is a design reference, not production code.
+
+The SEO/AEO audit in 08 was added on 30 Nov 2026 from curl fetches of the live site and a review of `src/lib/seo.tsx`, `src/app/robots.ts`, `src/app/sitemap.ts`, `public/llms.txt` and the CMS seed data.

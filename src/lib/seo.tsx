@@ -5,6 +5,7 @@ import { cache } from 'react';
 import Link from 'next/link';
 import { listRecords } from './server';
 import type { RecordData } from './modules';
+import { canonicalPathFor, pageTitle } from './canonical';
 export const seoSettings = cache(async () => (await listRecords('seo', true))[0]?.data || {});
 export async function siteOrigin() {
   const seo = await seoSettings();
@@ -41,10 +42,16 @@ export async function pageMetadata(
   title: string,
   description?: string,
   preview = false,
-  image?: string
+  image?: string,
+  options: {
+    /** The record behind the page; its `canonical_path` overrides the canonical URL. */
+    data?: Record<string, unknown>;
+    /** Research and resources are articles; pass their dates. */
+    article?: { published?: string; modified?: string };
+  } = {}
 ): Promise<Metadata> {
   const seo = await seoSettings();
-  const url = new URL(path, await siteOrigin()).toString();
+  const url = new URL(canonicalPathFor(path, options.data), await siteOrigin()).toString();
   const summary =
     description ||
     descriptions[path.split('/')[1]] ||
@@ -52,7 +59,7 @@ export async function pageMetadata(
     'Offensive security and security engineering, grounded in evidence.';
   const images = image || seo.og_image;
   return {
-    title: { absolute: title.includes('Xarmoured') ? title : `${title} — Xarmoured` },
+    title: { absolute: pageTitle(title, seo.title_template) },
     description: summary,
     alternates: { canonical: url },
     robots: preview ? { index: false, follow: false } : undefined,
@@ -60,7 +67,13 @@ export async function pageMetadata(
       title,
       description: summary,
       url,
-      type: 'website',
+      ...(options.article
+        ? {
+            type: 'article' as const,
+            ...(options.article.published ? { publishedTime: options.article.published } : {}),
+            ...(options.article.modified ? { modifiedTime: options.article.modified } : {}),
+          }
+        : { type: 'website' as const }),
       ...(images ? { images: [images] } : {}),
     },
     twitter: {
@@ -124,18 +137,27 @@ export async function DetailSchema({
 }) {
   const base = await siteOrigin();
   const url = `${base}/${section}/${r.slug}`;
-  const org = { '@type': 'Organization', name: settings.company || 'Xarmoured', url: base };
+  const org = {
+    '@type': 'Organization',
+    '@id': `${base}/#organization`,
+    name: settings.company || 'Xarmoured',
+    url: base,
+  };
   if (section === 'services')
     return (
       <JsonLd
         data={{
           '@context': 'https://schema.org',
           '@type': 'Service',
+          '@id': `${url}#service`,
           name: r.title,
+          // The service name is the most specific type available ("API Security Testing");
+          // the category ("Offensive Security") is kept as a broader classification.
+          serviceType: r.title,
+          ...(r.data.category ? { category: r.data.category } : {}),
           description: r.data.summary,
           url,
-          provider: org,
-          serviceType: r.data.category || 'Offensive Security',
+          provider: { '@id': `${base}/#organization` },
         }}
       />
     );

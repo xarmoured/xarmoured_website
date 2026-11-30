@@ -20,7 +20,9 @@ export async function generateMetadata({
     home?.data.seo_title || 'Xarmoured — Cybersecurity Engineering, Offensive Security & Research',
     home?.data.seo_description ||
       'Xarmoured is an independent cybersecurity engineering company combining offensive security, defensive engineering and research, and building Protocol, its security engineering platform.',
-    query.preview === 'true'
+    query.preview === 'true',
+    undefined,
+    { data: home?.data }
   );
 }
 export default async function Home({
