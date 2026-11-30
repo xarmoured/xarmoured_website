@@ -1,6 +1,9 @@
 'use client';
 import { useEffect } from 'react';
 import { usePathname } from 'next/navigation';
+import type { ButtonEvent } from './v2/button';
+/** Click events a data-event attribute may send; anything else is ignored. */
+const TRACKED_EVENTS = new Set<string>(['booking_click'] satisfies ButtonEvent[]);
 export function AnalyticsTracker() {
   const path = usePathname();
   useEffect(() => {
@@ -27,14 +30,18 @@ export function AnalyticsTracker() {
   useEffect(() => {
     const track = (e: MouseEvent) => {
       if (new URLSearchParams(window.location.search).get('preview') === 'true') return;
+      const send = (event: string) =>
+        fetch('/api/events', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ event, path: window.location.pathname }),
+          keepalive: true,
+        }).catch(() => {});
+      // Server-rendered v2 buttons declare their event in data-event (src/components/v2/button.tsx).
+      const declared = (e.target as Element).closest('[data-event]')?.getAttribute('data-event');
+      if (declared && TRACKED_EVENTS.has(declared)) send(declared);
       const link = (e.target as Element).closest('a');
-      if (link?.getAttribute('href') !== '/assessment') return;
-      fetch('/api/events', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ event: 'cta_used', path: window.location.pathname }),
-        keepalive: true,
-      }).catch(() => {});
+      if (link?.getAttribute('href') === '/assessment') send('cta_used');
     };
     document.addEventListener('click', track);
     return () => document.removeEventListener('click', track);

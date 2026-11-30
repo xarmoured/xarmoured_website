@@ -8,6 +8,8 @@ import { initialHome } from '@/lib/demo';
 import { pageMetadata } from '@/lib/seo';
 import { researchAttribution } from '@/lib/capabilities';
 import { MaturityTag, AvailableServices } from '@/components/protocol';
+import { HomeV2 } from '@/components/v2/home';
+import { designV2 } from '@/lib/design';
 export async function generateMetadata({
   searchParams,
 }: {
@@ -43,6 +45,15 @@ export default async function Home({
     listRecords('research', true),
   ]);
   const h = (previewHome || pages.find((r) => r.slug === 'home') || initialHome).data;
+  if (designV2)
+    return (
+      <>
+        {query.preview === 'true' && (
+          <div className="preview-banner wrap">Private homepage preview. Unpublished content.</div>
+        )}
+        <HomeV2 fields={h} settings={settings} services={services} research={research} />
+      </>
+    );
   return (
     <>
       {query.preview === 'true' && (
