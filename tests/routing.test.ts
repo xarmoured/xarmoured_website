@@ -1,11 +1,18 @@
+import { readdirSync } from 'node:fs';
+import { join, relative, sep } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { classifyPath, type RouteIndex } from '../src/lib/route-index';
+import {
+  APP_FILE_ROUTES,
+  PUBLIC_FILES,
+  classifyPath,
+  type RouteIndex,
+} from '../src/lib/route-index';
 
 const index: RouteIndex = {
-  pages: ['pricing', 'faq', 'how-we-work', 'home', 'id-1'],
+  pages: ['pricing', 'faq', 'how-we-work', 'home', 'id-1', 'release-2.0'],
   details: {
     services: ['web-application-penetration-testing', 's-id'],
-    research: ['unopim-rce'],
+    research: ['unopim-rce', 'cve-2025.1234'],
     careers: ['security-engineer'],
     industries: ['saas', 'startups', 'ecommerce'],
     resources: [],
@@ -54,6 +61,12 @@ describe('classifyPath (real 404 decisions)', () => {
       '/sitemap.xml',
       '/llms.txt',
       '/logo.png',
+      '/og-image.jpg',
+      '/Bold%20Orange%20X%20Octagon%20Logo.png',
+      '/icon.png',
+      '/icon.svg',
+      '/apple-icon.png',
+      '/favicon.ico',
     ])
       expect(c(p), p).toBe('ok');
     expect(c('/unpublished-draft', true)).toBe('ok');
@@ -73,5 +86,42 @@ describe('classifyPath (real 404 decisions)', () => {
       '/%E0%A4%A',
     ])
       expect(c(p), p).toBe('missing');
+  });
+  it('returns missing for file-like paths that are not real files (no soft 404)', () => {
+    for (const p of [
+      '/definitely-not-here.png',
+      '/wp-login.php',
+      '/.env',
+      '/old-logo.png',
+      '/services/brochure.pdf',
+      '/research/unopim-rce.html',
+      '/assets/app.js',
+    ])
+      expect(c(p), p).toBe('missing');
+  });
+  it('still resolves CMS and detail slugs that contain a dot', () => {
+    expect(c('/release-2.0')).toBe('ok');
+    expect(c('/research/cve-2025.1234')).toBe('ok');
+  });
+});
+
+describe('known file lists match what the app serves', () => {
+  it('PUBLIC_FILES equals the files in public/', () => {
+    const files = readdirSync('public', { recursive: true, withFileTypes: true })
+      .filter((f) => f.isFile())
+      .map((f) => '/' + relative('public', join(f.parentPath, f.name)).split(sep).join('/'));
+    expect([...PUBLIC_FILES].sort()).toEqual(files.sort());
+  });
+  it('every file-like route at the top of src/app is classified ok', () => {
+    const routes = readdirSync('src/app')
+      .filter((name) => !name.startsWith('.') && !/\.(tsx|css)$/.test(name))
+      .map((name) =>
+        name === 'robots.ts' ? 'robots.txt' : name === 'sitemap.ts' ? 'sitemap.xml' : name
+      )
+      .filter((name) => name.includes('.'))
+      .map((name) => `/${name}`);
+    expect(routes.length).toBeGreaterThan(0);
+    for (const r of routes) expect(c(r), r).toBe('ok');
+    for (const r of APP_FILE_ROUTES) expect(c(r), r).toBe('ok');
   });
 });
