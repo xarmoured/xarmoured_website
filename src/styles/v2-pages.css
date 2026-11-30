@@ -969,3 +969,164 @@
     padding: var(--space-5);
   }
 }
+
+/* =====================================================================
+   Research index (FilterBar) and research detail (journal page).
+   ===================================================================== */
+.public-site[data-design='v2'] .v2-filters {
+  display: grid;
+  gap: var(--space-3);
+  margin-bottom: var(--space-5);
+}
+.public-site[data-design='v2'] .v2-filter-controls {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) repeat(4, minmax(0, 1fr));
+  gap: var(--space-4);
+  align-items: end;
+}
+.public-site[data-design='v2'] .v2-filter-controls label {
+  display: grid;
+  gap: var(--space-2);
+  color: var(--ink);
+  font-size: var(--text-small);
+  font-weight: 600;
+}
+.public-site[data-design='v2'] .v2-filter-controls :is(input, select) {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 44px;
+  margin: 0;
+  padding: 0 var(--space-3);
+  border: 1px solid var(--control);
+  border-radius: 0;
+  background: var(--raised);
+  color: var(--ink);
+  font: 400 var(--text-ui) / 1.4 var(--font-sans);
+}
+.public-site[data-design='v2'] .v2-filter-controls :is(input, select)::placeholder {
+  color: var(--ink-2);
+}
+.public-site[data-design='v2'] .v2-page .v2-filter-count {
+  min-height: 1.4em;
+  color: var(--ink-2);
+  font: 400 var(--text-small) / 1.4 var(--font-mono);
+}
+.public-site[data-design='v2'] .v2-filter-empty {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-5);
+  align-items: center;
+  padding-block: var(--space-4);
+  border-top: 1px solid var(--rule);
+}
+.public-site[data-design='v2'] button.v2-link {
+  padding: 0;
+  border: 0;
+  background: none;
+  font-family: var(--font-sans);
+  cursor: pointer;
+}
+.public-site[data-design='v2'] .v2-empty {
+  display: grid;
+  gap: var(--space-3);
+  justify-items: start;
+  padding-block: var(--space-6);
+  border-top: 1px solid var(--rule);
+  color: var(--ink-2);
+}
+
+/* Detail: a journal page. */
+.public-site[data-design='v2'] .v2-page .v2-ids {
+  margin-bottom: var(--space-4);
+  color: var(--signal-text);
+  font: 400 var(--text-small) / 1.4 var(--font-mono);
+}
+.public-site[data-design='v2'] .v2-page .v2-research-title {
+  max-width: 22ch;
+  font-size: var(--text-h2);
+}
+.public-site[data-design='v2'] .v2-research-byline {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3) var(--space-5);
+  align-items: center;
+  margin-top: var(--space-5);
+}
+.public-site[data-design='v2'] .v2-page .v2-research-byline p {
+  color: var(--ink);
+}
+.public-site[data-design='v2'] .v2-page .v2-dates {
+  margin-top: var(--space-3);
+  color: var(--ink-2);
+  font-size: var(--text-small);
+}
+.public-site[data-design='v2'] .v2-journal {
+  display: grid;
+  gap: var(--space-7);
+}
+/* Reading measure on the children, so the column stays aligned with the header's wrap. */
+.public-site[data-design='v2'] .v2-journal > * {
+  max-width: 72ch;
+}
+.public-site[data-design='v2'] .v2-journal > .v2-lead-page {
+  margin-top: 0;
+}
+.public-site[data-design='v2'] .v2-facts {
+  display: grid;
+  margin: 0;
+  border-top: 1px solid var(--rule);
+}
+.public-site[data-design='v2'] .v2-facts > div {
+  display: grid;
+  grid-template-columns: 9rem minmax(0, 1fr);
+  gap: var(--space-4);
+  padding-block: var(--space-3);
+  border-bottom: 1px solid var(--rule);
+}
+.public-site[data-design='v2'] .v2-facts dt {
+  color: var(--ink-2);
+  font-size: var(--text-small);
+}
+.public-site[data-design='v2'] .v2-facts dd {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-5);
+  margin: 0;
+}
+.public-site[data-design='v2'] .v2-page .v2-journal-section h2 {
+  margin-bottom: var(--space-4);
+  font-size: var(--text-h3);
+  letter-spacing: -0.015em;
+}
+.public-site[data-design='v2'] .v2-journal-body {
+  max-width: 72ch;
+}
+.public-site[data-design='v2'] .v2-references {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.public-site[data-design='v2'] .v2-references a {
+  overflow-wrap: anywhere;
+}
+.public-site[data-design='v2'] .v2-page .v2-tags {
+  color: var(--ink-2);
+  font: 400 var(--text-small) / 1.4 var(--font-mono);
+}
+
+@media (max-width: 1039px) {
+  .public-site[data-design='v2'] .v2-filter-controls {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .public-site[data-design='v2'] .v2-filter-search {
+    grid-column: 1 / -1;
+  }
+}
+@media (max-width: 719px) {
+  .public-site[data-design='v2'] .v2-facts > div {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-1);
+  }
+}

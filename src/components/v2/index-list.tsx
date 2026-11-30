@@ -18,23 +18,27 @@ export type IndexItem = {
   tag?: ReactNode;
   /** The row's action text. */
   action?: string;
+  /** data-* attributes on the row, read by client filters such as FilterBar. */
+  attrs?: Record<`data-${string}`, string>;
 };
 
 export function IndexList({
   items,
   label,
   headingLevel = 3,
+  id,
 }: {
   items: IndexItem[];
+  id?: string;
   /** Accessible name for the list. */
   label?: string;
   headingLevel?: 2 | 3 | 4;
 }) {
   const Heading = `h${headingLevel}` as 'h2' | 'h3' | 'h4';
   return (
-    <ul className="v2-index" aria-label={label}>
+    <ul className="v2-index" aria-label={label} id={id}>
       {items.map((item) => (
-        <li key={item.href}>
+        <li key={item.href} {...item.attrs}>
           <Link href={item.href}>
             <span className="v2-index-name">
               {item.lead && <span className="v2-index-lead">{item.lead}</span>}

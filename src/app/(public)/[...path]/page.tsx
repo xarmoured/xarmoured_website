@@ -22,6 +22,7 @@ import { Breadcrumbs, DetailSchema, pageMetadata } from '@/lib/seo';
 import { designV2 } from '@/lib/design';
 import { ServiceDetailV2, ServicesIndexV2 } from '@/components/v2/services';
 import { AssessmentV2 } from '@/components/v2/assessment';
+import { ResearchDetailV2, ResearchIndexV2 } from '@/components/v2/research';
 export async function generateMetadata({
   params,
   searchParams,
@@ -419,6 +420,39 @@ export default async function PublicPage({
                 .includes(f.id)
             )
           : [];
+      if (designV2 && section === 'research') {
+        const wanted = String(r.data.related_services || '')
+          .split(/\r?\n/)
+          .map((x) => x.trim());
+        const services = r.data.related_services ? await listRecords('services', true) : [];
+        return (
+          <>
+            {query.preview === 'true' && (
+              <div className="preview-banner">
+                Private preview. This content may not be published.{' '}
+                <Link href={`/admin/${module}/${r.id}`}>Return to editor</Link>
+              </div>
+            )}
+            <ResearchDetailV2
+              record={r}
+              relatedServices={services.filter((x) => wanted.includes(x.slug))}
+              breadcrumbs={
+                <Breadcrumbs
+                  items={[
+                    { label: 'Research', href: '/research' },
+                    { label: r.title, href: `/research/${r.slug}` },
+                  ]}
+                />
+              }
+              schema={
+                query.preview !== 'true' && (
+                  <DetailSchema record={r} section={section} settings={settings} />
+                )
+              }
+            />
+          </>
+        );
+      }
       if (designV2 && section === 'services') {
         const wanted = (v: unknown) =>
           String(v || '')
@@ -752,6 +786,13 @@ export default async function PublicPage({
         </article>
       );
     }
+    if (designV2 && section === 'research')
+      return (
+        <ResearchIndexV2
+          records={data}
+          breadcrumbs={<Breadcrumbs items={[{ label: 'Research', href: '/research' }]} />}
+        />
+      );
     if (designV2 && section === 'services')
       return (
         <ServicesIndexV2

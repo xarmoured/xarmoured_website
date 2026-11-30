@@ -183,7 +183,8 @@
 .public-site[data-design='v2'] .v2-index a {
   position: relative;
   display: grid;
-  grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.4fr) auto;
+  /* Fractional end column: every row's columns line up whatever its tag or action. */
+  grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.4fr) minmax(0, 0.45fr);
   gap: var(--space-6);
   align-items: baseline;
   padding: var(--space-6) 0;
