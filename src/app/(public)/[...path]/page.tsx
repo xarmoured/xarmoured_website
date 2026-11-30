@@ -19,6 +19,8 @@ import { enquiryTopics, researchAttribution } from '@/lib/capabilities';
 import { ProtocolPage, PartnersPage, SolutionsPage } from '@/components/company-pages';
 import { MaturityTag, DirectionList } from '@/components/protocol';
 import { Breadcrumbs, DetailSchema, pageMetadata } from '@/lib/seo';
+import { designV2 } from '@/lib/design';
+import { ServiceDetailV2, ServicesIndexV2 } from '@/components/v2/services';
 export async function generateMetadata({
   params,
   searchParams,
@@ -403,6 +405,50 @@ export default async function PublicPage({
                 .includes(f.id)
             )
           : [];
+      if (designV2 && section === 'services') {
+        const wanted = (v: unknown) =>
+          String(v || '')
+            .split(/\r?\n/)
+            .map((x) => x.trim());
+        const [research, services] = await Promise.all([
+          r.data.related_research ? listRecords('research', true) : [],
+          r.data.related_services ? listRecords('services', true) : [],
+        ]);
+        return (
+          <>
+            {query.preview === 'true' && (
+              <div className="preview-banner">
+                Private preview. This content may not be published.{' '}
+                <Link href={`/admin/${module}/${r.id}`}>Return to editor</Link>
+              </div>
+            )}
+            <ServiceDetailV2
+              record={r}
+              faqs={selectedFaqs}
+              relatedResearch={research.filter((x) =>
+                wanted(r.data.related_research).includes(x.slug)
+              )}
+              relatedServices={services.filter(
+                (x) => x.id !== r.id && wanted(r.data.related_services).includes(x.slug)
+              )}
+              settings={settings}
+              breadcrumbs={
+                <Breadcrumbs
+                  items={[
+                    { label: 'Services', href: '/services' },
+                    { label: r.title, href: `/services/${r.slug}` },
+                  ]}
+                />
+              }
+              schema={
+                query.preview !== 'true' && (
+                  <DetailSchema record={r} section={section} settings={settings} />
+                )
+              }
+            />
+          </>
+        );
+      }
       const open =
         r.status === 'open' &&
         r.data.accept_applications !== false &&
@@ -692,6 +738,14 @@ export default async function PublicPage({
         </article>
       );
     }
+    if (designV2 && section === 'services')
+      return (
+        <ServicesIndexV2
+          services={data}
+          settings={settings}
+          breadcrumbs={<Breadcrumbs items={[{ label: 'Services', href: '/services' }]} />}
+        />
+      );
     return (
       <div className="wrap section">
         {intro(

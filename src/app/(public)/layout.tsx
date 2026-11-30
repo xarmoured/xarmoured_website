@@ -2,7 +2,7 @@ import '@/styles/public-base.css';
 import '@/styles/public.css';
 import '@/styles/tokens-v2.css';
 import '@/styles/v2.css';
-import '@/styles/v2-home.css';
+import '@/styles/v2-pages.css';
 import { PublicHeader, PublicFooter } from '@/components/public-shell';
 import { listRecords, siteSettings, isDemo } from '@/lib/server';
 import { AnalyticsTracker } from '@/components/tracker';

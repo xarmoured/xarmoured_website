@@ -14,10 +14,11 @@ export function SectionHead({
   tag?: ReactNode;
   /** The one sentence that matters. */
   children?: ReactNode;
-  level?: 2 | 3;
+  /** 1 for a page's own heading (page tops), 2 for sections, 3 inside sections. */
+  level?: 1 | 2 | 3;
   id?: string;
 }) {
-  const Heading = level === 2 ? 'h2' : 'h3';
+  const Heading = (['h1', 'h2', 'h3'] as const)[level - 1];
   return (
     <div className="v2-section-head">
       <Heading id={id}>{title}</Heading>

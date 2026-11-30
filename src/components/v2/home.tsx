@@ -6,6 +6,7 @@ import { currentServices, researchAttribution } from '@/lib/capabilities';
 import type { RecordData } from '@/lib/modules';
 import { AttackPath } from './attack-path';
 import { Button } from './button';
+import { CtaBand } from './cta-band';
 import { FindingCard } from './finding-card';
 import { IndexList, type IndexItem } from './index-list';
 import { Panel } from './panel';
@@ -81,7 +82,7 @@ export function HomeV2({
   const showSample = settings.sample_report_enabled !== false;
 
   return (
-    <div className="v2-home">
+    <div className="v2-page v2-home">
       <section className="v2-hero band-ground" aria-labelledby="hero-title">
         <div className="v2-wrap v2-hero-grid">
           <div>
@@ -211,24 +212,10 @@ export function HomeV2({
         </section>
       )}
 
-      <section className="v2-cta band-ground" aria-labelledby="cta-title">
-        <div className="v2-wrap">
-          <div>
-            <h2 id="cta-title" className="v2-h2">
-              {oneLine(h.final_cta, 'Have an application that needs testing?')}
-            </h2>
-            <p>Tell us what it does and who uses it, and we reply with a proposed scope.</p>
-            {settings.sales_email && (
-              <p>
-                <a className="v2-link" href={`mailto:${settings.sales_email}`}>
-                  {settings.sales_email}
-                </a>
-              </p>
-            )}
-          </div>
-          <Button href="/assessment">Request an assessment</Button>
-        </div>
-      </section>
+      <CtaBand
+        title={oneLine(h.final_cta, 'Have an application that needs testing?')}
+        salesEmail={settings.sales_email}
+      />
     </div>
   );
 }

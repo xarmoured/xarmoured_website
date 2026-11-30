@@ -21,7 +21,7 @@ function declarations(css: string) {
 }
 
 describe('v2 design tokens', () => {
-  it.each(['src/styles/tokens-v2.css', 'src/styles/v2.css', 'src/styles/v2-home.css'])(
+  it.each(['src/styles/tokens-v2.css', 'src/styles/v2.css', 'src/styles/v2-pages.css'])(
     '%s scopes every selector under the flagged public wrapper',
     (file) => {
       const selectors = [...strip(readFileSync(file, 'utf8')).matchAll(/([^{}]+)\{/g)]
