@@ -29,6 +29,7 @@ To do: three Lighthouse mobile runs per route (median) for `/`, `/services`, one
 |---|---|---|---|
 | | | 1.1–1.3: cached public data layer, tag invalidation, proxy auth only on admin paths | Measure on staging after deploy |
 | 30 Nov 2026 | see PR | 1.4–1.5: CSS split per area, framer-motion off public pages | Local `next build` + `next start`, no throttling. First-view assets, gzip -9: public routes (`/`, `/services`, `/research`) CSS 23,410 → 13,602 B, JS 227,670 → 186,999 B (10 → 9 chunks, 3 → 0 containing framer-motion). `/admin/login` CSS 23,410 → 13,909 B, JS 219,156 → 219,005 B. Still above the 90 KB JS budget; 1.6 (server header and footer) is next |
+| 30 Nov 2026 | see PR | 1.6: server header and footer, client islands for theme select, services panel and mobile menu | Local `next build` + `next start` (demo data), no throttling, gzip -9, measured against main at `d3898e1` with the same script. Public routes: JS 187,043 → 185,789 B (9 chunks either way); CSS unchanged at 13,602 B. HTML grows by about 1 KB gzip per page (`/` 9,231 → 10,224 B), because the server-rendered menu links now travel in the RSC payload, where the client header used to receive the service records as props. The footer no longer hydrates. The JS saving is small: the framework chunks (about 170 KB) dominate, so the 90 KB budget is out of reach without leaner framework chunks or fewer client components on pages |
 
 ## Phase 2
 
@@ -44,4 +45,3 @@ To do: three Lighthouse mobile runs per route (median) for `/`, `/services`, one
 | Date | Commit | Change | Measured |
 |---|---|---|---|
 | 30 Nov 2026 | see PR | 3.1: v2 homepage behind the flag | Local `next build` + `next start` (demo data), gzip -9. `/` with the flag on: CSS 17,731 B, JS 187,940 B (9 chunks; the hero controller is the only new client code), HTML 10,822 B. Flag off: CSS 17,478 B (the scoped v2 rules ship but match nothing), JS 187,918 B, HTML 9,304 B. JS is still over the 90 KB budget because of the framework chunks and the v1 header islands |
-
