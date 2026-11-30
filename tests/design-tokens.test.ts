@@ -21,13 +21,17 @@ function declarations(css: string) {
 }
 
 describe('v2 design tokens', () => {
-  it('scopes every rule under the flagged public wrapper', () => {
-    const selectors = [...strip(app).matchAll(/([^{}]+)\{/g)]
-      .map((m) => m[1].trim())
-      .filter((s) => !s.startsWith('@'));
-    expect(selectors.length).toBeGreaterThan(0);
-    for (const s of selectors) expect(s).toContain(SCOPE);
-  });
+  it.each(['src/styles/tokens-v2.css', 'src/styles/v2.css'])(
+    '%s scopes every selector under the flagged public wrapper',
+    (file) => {
+      const selectors = [...strip(readFileSync(file, 'utf8')).matchAll(/([^{}]+)\{/g)]
+        .map((m) => m[1].trim())
+        .filter((s) => !s.startsWith('@'));
+      expect(selectors.length).toBeGreaterThan(0);
+      for (const group of selectors)
+        for (const s of group.split(',')) expect(s.trim()).toContain(SCOPE);
+    }
+  );
 
   it('matches the reference token values', () => {
     const scoped = (selector: string) =>

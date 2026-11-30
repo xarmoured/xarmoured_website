@@ -42,6 +42,8 @@ Each line is one PR. All existing tests stay green: `npm run typecheck`, `npm ru
 > **2.1 done.** `src/styles/tokens-v2.css` is `tokens.css` scoped under `.public-site[data-design='v2']`, loaded by the public layout; `src/lib/design.ts` reads the flag. `--font-sans` and `--font-mono` are held back until 2.2 because v1 uses the same names, so turning the flag on changes no v1 rendering yet. `tests/design-tokens.test.ts` fails if the app copy leaves its scope or drifts from `docs/v2/tokens.css`.
 >
 > **2.2 done.** Fira Sans through `next/font/local`, chosen at build time by the `xarmoured-design-fonts` alias (details and the Windows preload caveat in 05, F6). With the flag on, the public wrapper sets `font-family: var(--font-sans)` and the skip link uses a system face, so Inter is not downloaded. v1 headlines that use weight 500 render at Fira 400 under the flag until Phase 3 restyles them.
+>
+> **2.3 done.** `BrandMark` (`src/components/brand-mark.tsx`) replaces `Brand` in the public header, mobile menu and footer when the flag is on; the admin keeps `Brand`. Its styles start `src/styles/v2.css`, the home for v2 component CSS, scoped like the tokens. Icons and `logo.png` are regenerated from `src/design/brand-mark.svg` (05, F8); `tests/brand-mark.test.ts` keeps the component, `icon.svg` and the source in step.
 
 The design flag: an environment variable `NEXT_PUBLIC_DESIGN_V2=true` on staging only, read in the public layout to set `data-design="v2"` and swap component sets. Production stays on v1 until Phase 4.
 

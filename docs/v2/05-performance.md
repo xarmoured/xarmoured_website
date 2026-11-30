@@ -114,6 +114,8 @@ Recommended: ship F1 with option C first (safe), then trial A or B on staging an
 Split the catch-all into `services/[slug]`, `research/[slug]`, `careers/[slug]`, `resources/[slug]`, `industries/[slug]`, `protocol`, `assessment`, `security`, `sample-report`, with `generateStaticParams` from published slugs. Keep the catch-all for CMS `pages` only. Route-level 404s become simpler too.
 
 ### F8 · Assets
+> **Done (Phase 2.3).** One source, `src/design/brand-mark.svg` (the prototype's octagon with the X redrawn to the logo's proportions). `scripts/build-icons.mjs` generates `src/app/icon.svg` (338 B, replaces the 132,854 B `icon.png`), `apple-icon.png` (19,455 → 2,313 B), `favicon.ico` (16/32/48, 10,669 → 1,932 B) and `public/logo.png` for JSON-LD (132,854 → 4,189 B). `public/Bold Orange X Octagon Logo.png` (658 KB) is deleted. `og-image.jpg` is unchanged. The icons apply to v1 too: they show the same mark the PNGs did.
+
 Replace `logo.png` with an SVG mark and generate the icon set from it. Keep `og-image.jpg` at about 1200 × 630, under 150 KB. No other images are needed on the homepage.
 
 ## Measuring

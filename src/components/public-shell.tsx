@@ -4,6 +4,8 @@ import { usePathname } from 'next/navigation';
 import Link from 'next/link';
 import { Menu, X, ArrowUpRight, ChevronDown, Sun, Moon, Monitor } from 'lucide-react';
 import { Brand } from './ui';
+import { BrandMark } from './brand-mark';
+import { designV2 } from '@/lib/design';
 import type { RecordData } from '@/lib/modules';
 export function ThemeControl() {
   const [theme, setTheme] = useState('system');
@@ -157,7 +159,7 @@ export function PublicHeader({
   return (
     <header className="public-header">
       <div className="public-nav">
-        <Brand />
+        {designV2 ? <BrandMark /> : <Brand />}
         <div
           className="xa-desktop-nav"
           ref={desktop}
@@ -257,7 +259,7 @@ export function PublicHeader({
         onClose={() => setMenu(false)}
       >
         <div className="xa-mobile-top">
-          <Brand />
+          {designV2 ? <BrandMark /> : <Brand />}
           <button aria-label="Close navigation" onClick={() => setMenu(false)}>
             <X />
           </button>
@@ -303,7 +305,7 @@ export function PublicFooter({
   return (
     <footer className="public-footer wrap">
       <div className="xa-footer-brand">
-        <Brand />
+        {designV2 ? <BrandMark /> : <Brand />}
         <p>
           Cybersecurity engineering.
           <br />

@@ -1,0 +1,21 @@
+/* v2 component styles (docs/v2/02-components.md). Every rule is scoped under
+   .public-site[data-design='v2'], so nothing here applies unless NEXT_PUBLIC_DESIGN_V2=true.
+   tests/design-tokens.test.ts checks the scope. */
+
+.public-site[data-design='v2'] .brand-mark {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-3);
+  color: var(--ink);
+  font-family: var(--font-sans);
+  font-size: 1.0625rem;
+  font-weight: 800;
+  letter-spacing: 0.01em;
+  line-height: 1;
+  text-decoration: none;
+}
+.public-site[data-design='v2'] .brand-mark svg {
+  flex: none;
+  width: 30px;
+  height: 30px;
+}
