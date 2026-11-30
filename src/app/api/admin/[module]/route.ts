@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { revalidatePath } from 'next/cache';
+import { revalidatePublic } from '@/lib/public-data';
 import { modules, recordSchema, can } from '@/lib/modules';
 import { currentUser, isDemo, demoChange, listRecords, supabase } from '@/lib/server';
 export async function POST(req: Request, { params }: { params: Promise<{ module: string }> }) {
@@ -170,15 +171,20 @@ export async function POST(req: Request, { params }: { params: Promise<{ module:
           },
           p_expected_updated_at: null,
         });
-        if (redirectError)
+        if (redirectError) {
+          revalidatePublic(module);
+          revalidatePath('/', 'layout');
           return NextResponse.json({
             ok: true,
             id,
             warning: 'Content saved. Redirect could not be created; add it in Redirects.',
           });
+        }
       }
     }
     const saved = (await listRecords(module)).find((r) => r.id === id);
+    // A slug change can also create a redirect record.
+    revalidatePublic(module, 'redirects');
     revalidatePath('/', 'layout');
     return NextResponse.json({ ok: true, id, updatedAt: saved?.updated_at });
   } catch (e) {

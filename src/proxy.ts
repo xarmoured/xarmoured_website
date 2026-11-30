@@ -3,10 +3,6 @@ import { createServerClient } from '@supabase/ssr';
 import { findRedirect } from './lib/redirects';
 import { classifyPath, type RouteIndex } from './lib/route-index';
 import { notFoundHtml } from './lib/not-found-html';
-let redirectCache: { until: number; rows: { data: Record<string, any> }[] } = {
-  until: 0,
-  rows: [],
-};
 let routeIndex: { at: number; value: RouteIndex } | null = null;
 let inflight: Promise<RouteIndex | null> | null = null;
 /** Fetch the index; concurrent callers share one request. Returns null on any failure. */
@@ -33,6 +29,11 @@ function loadRouteIndex(origin: string): Promise<RouteIndex | null> {
  * 'missing' only when the path certainly cannot resolve. Any lookup problem fails open, so an
  * index outage can never take pages down; the page then decides (and serves a soft 404).
  */
+/** The index if it is under 10 s old, otherwise a fresh one; the last good copy on failure. */
+async function currentIndex(origin: string) {
+  if (routeIndex && Date.now() - routeIndex.at < 10_000) return routeIndex.value;
+  return (await loadRouteIndex(origin)) ?? routeIndex?.value ?? null;
+}
 async function routeVerdict(request: NextRequest): Promise<'ok' | 'missing'> {
   const origin = request.nextUrl.origin;
   const pathname = request.nextUrl.pathname;
@@ -40,8 +41,7 @@ async function routeVerdict(request: NextRequest): Promise<'ok' | 'missing'> {
   // Paths that are certainly fine (home, api, static files, code-rendered routes) never need the
   // index. This also prevents the index request itself from recursing through the proxy.
   if (classifyPath(pathname, { pages: [], details: {}, redirects: [] }, opts) === 'ok') return 'ok';
-  let index = routeIndex && Date.now() - routeIndex.at < 10_000 ? routeIndex.value : null;
-  index ??= (await loadRouteIndex(origin)) ?? routeIndex?.value ?? null;
+  const index = await currentIndex(origin);
   if (!index) return 'ok';
   const verdict = classifyPath(pathname, index, opts);
   // A just-published page must not 404. If the index is more than a second old, check once more
@@ -84,7 +84,14 @@ export async function proxy(request: NextRequest) {
   const configured =
     process.env.NEXT_PUBLIC_SUPABASE_URL && process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
   const demo = process.env.NODE_ENV !== 'production' && process.env.XARMOURED_DEMO === 'true';
-  if (configured && !demo) {
+  const pathname = request.nextUrl.pathname;
+  // Sessions only matter where a signed-in user is involved: the workspace, its APIs, the auth
+  // callback and private previews. Public pages read through the anonymous cached data layer,
+  // so visitors' requests do no Supabase auth work (docs/v2/05-performance.md, F3).
+  const needsSession =
+    ['/admin', '/api/admin', '/auth'].some((p) => pathname === p || pathname.startsWith(p + '/')) ||
+    request.nextUrl.searchParams.get('preview') === 'true';
+  if (configured && !demo && needsSession) {
     const db = createServerClient(
       process.env.NEXT_PUBLIC_SUPABASE_URL!,
       process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
@@ -116,32 +123,21 @@ export async function proxy(request: NextRequest) {
       return secure(NextResponse.redirect(new URL('/admin/login', request.url)));
   }
   if (
-    configured &&
-    !demo &&
-    !request.nextUrl.pathname.startsWith('/admin') &&
-    !request.nextUrl.pathname.startsWith('/api') &&
-    request.method === 'GET'
+    request.method === 'GET' &&
+    !['/admin', '/api', '/_next', '/.well-known'].some(
+      (p) => pathname === p || pathname.startsWith(p + '/')
+    )
   ) {
-    try {
-      if (redirectCache.until < Date.now()) {
-        const result = await fetch(
-          `${process.env.NEXT_PUBLIC_SUPABASE_URL}/rest/v1/records?module=eq.redirects&status=eq.published&deleted_at=is.null&select=data`,
-          {
-            headers: {
-              apikey: process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
-              Authorization: `Bearer ${process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY}`,
-            },
-            cache: 'no-store',
-          }
-        );
-        if (result.ok) redirectCache = { until: Date.now() + 5000, rows: await result.json() };
-      }
-      const target = findRedirect(request.nextUrl.pathname, redirectCache.rows);
-      if (target)
-        return secure(NextResponse.redirect(new URL(target.to, request.url), target.code));
-    } catch {
-      /* A missing optional redirect integration does not break the website. */
-    }
+    // CMS redirects come from the route index (served from the cached data layer and
+    // invalidated on publish) instead of a direct Supabase request every few seconds.
+    const rules = (await currentIndex(request.nextUrl.origin))?.rules;
+    const target = rules?.length
+      ? findRedirect(
+          pathname,
+          rules.map((data) => ({ data }))
+        )
+      : null;
+    if (target) return secure(NextResponse.redirect(new URL(target.to, request.url), target.code));
   }
   if (
     (request.method === 'GET' || request.method === 'HEAD') &&

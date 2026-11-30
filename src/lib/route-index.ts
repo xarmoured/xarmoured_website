@@ -16,6 +16,8 @@ export type RouteIndex = {
   details: Record<string, string[]>;
   /** `from` paths of published CMS redirects. */
   redirects: string[];
+  /** Published CMS redirect rules, applied by the proxy (src/lib/redirects.ts). */
+  rules?: { from: string; to: string; code?: string }[];
 };
 
 export const DETAIL_SECTIONS = [

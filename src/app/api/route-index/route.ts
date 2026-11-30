@@ -32,6 +32,13 @@ export async function GET() {
       industries: keys(industries),
     },
     redirects: redirects.map((r) => String(r.data.from || '')).filter(Boolean),
+    rules: redirects
+      .filter((r) => r.data.from && r.data.to)
+      .map((r) => ({
+        from: String(r.data.from),
+        to: String(r.data.to),
+        ...(r.data.code ? { code: String(r.data.code) } : {}),
+      })),
   };
   return Response.json(body, {
     headers: { 'Cache-Control': 'no-store', 'X-Robots-Tag': 'noindex, nofollow' },

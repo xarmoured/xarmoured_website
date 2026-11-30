@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { revalidatePath } from 'next/cache';
+import { revalidatePublic } from '@/lib/public-data';
 import { z } from 'zod';
 import { currentUser, supabase, isDemo, demoChange } from '@/lib/server';
 import { can } from '@/lib/modules';
@@ -40,6 +41,7 @@ export async function POST(req: Request) {
       const { error } = await db.rpc('reorder_records', { p_module: module, p_items: items });
       if (error) throw new Error('Unable to save ordering. Refresh and try again.');
     }
+    revalidatePublic(module);
     revalidatePath('/', 'layout');
     return NextResponse.json({ ok: true });
   } catch (e) {
