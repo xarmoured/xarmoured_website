@@ -26,6 +26,17 @@ import { ResearchDetailV2, ResearchIndexV2 } from '@/components/v2/research';
 import { SampleReportV2 } from '@/components/v2/sample-report';
 import { ProtocolV2 } from '@/components/v2/protocol';
 import { AboutV2, CmsPageV2 } from '@/components/v2/company';
+import {
+  CareersIndexV2,
+  EntriesIndexV2,
+  EntryDetailV2,
+  GeneralApplicationV2,
+  JobDetailV2,
+  MethodologyV2,
+  PartnersV2,
+  SecurityV2,
+  SolutionsV2,
+} from '@/components/v2/more-pages';
 import { publicTag } from '@/lib/public-data';
 export async function generateMetadata({
   params,
@@ -161,6 +172,15 @@ export default async function PublicPage({
           />
         </>
       );
+    if (designV2 && section === 'partners')
+      return (
+        <>
+          {previewBanner}
+          <PartnersV2
+            breadcrumbs={<Breadcrumbs items={[{ label: 'Partners', href: '/partners' }]} />}
+          />
+        </>
+      );
     return section === 'protocol' ? (
       <>
         {previewBanner}
@@ -237,6 +257,17 @@ export default async function PublicPage({
       </div>
     );
   }
+  if (section === 'industries' && !slug && designV2)
+    return (
+      <>
+        {previewBanner}
+        <SolutionsV2
+          industries={await listRecords('industries', true)}
+          salesEmail={settings.sales_email}
+          breadcrumbs={<Breadcrumbs items={[{ label: 'Solutions', href: '/industries' }]} />}
+        />
+      </>
+    );
   if (section === 'industries' && !slug)
     return (
       <>
@@ -259,6 +290,40 @@ export default async function PublicPage({
           .split('\n')
           .includes(x.slug)
       );
+      if (designV2) {
+        const label =
+          section === 'resources'
+            ? 'Resources'
+            : section === 'industries'
+              ? 'Solutions'
+              : 'Case studies';
+        return (
+          <>
+            {query.preview === 'true' && (
+              <div className="preview-banner">Private preview. Unpublished content.</div>
+            )}
+            <EntryDetailV2
+              section={section as 'resources' | 'case-studies' | 'industries'}
+              record={r}
+              relatedServices={related}
+              salesEmail={settings.sales_email}
+              breadcrumbs={
+                <Breadcrumbs
+                  items={[
+                    { label, href: `/${section}` },
+                    { label: r.title, href: `/${section}/${r.slug}` },
+                  ]}
+                />
+              }
+              schema={
+                query.preview !== 'true' && (
+                  <DetailSchema record={r} section={section} settings={settings} />
+                )
+              }
+            />
+          </>
+        );
+      }
       return (
         <article className="wrap section detail-page">
           <Breadcrumbs
@@ -316,6 +381,23 @@ export default async function PublicPage({
       );
     }
     if (section !== 'resources' && !rows.length) notFound();
+    if (designV2 && (section === 'resources' || section === 'case-studies'))
+      return (
+        <EntriesIndexV2
+          section={section}
+          records={rows}
+          breadcrumbs={
+            <Breadcrumbs
+              items={[
+                {
+                  label: section === 'resources' ? 'Resources' : 'Case studies',
+                  href: `/${section}`,
+                },
+              ]}
+            />
+          }
+        />
+      );
     return (
       <div className="wrap section">
         {intro(
@@ -341,6 +423,20 @@ export default async function PublicPage({
       settings.disclosure_policy_enabled || previewPage
         ? await getRecord('pages', 'security', !previewPage)
         : undefined;
+    if (designV2)
+      return (
+        <>
+          {previewBanner}
+          <SecurityV2
+            settings={settings}
+            policy={policy}
+            previewNotice={previewPage && !settings.disclosure_policy_enabled}
+            breadcrumbs={
+              <Breadcrumbs items={[{ label: 'Responsible disclosure', href: '/security' }]} />
+            }
+          />
+        </>
+      );
     return (
       <div className="wrap section narrow">
         {previewBanner}
@@ -412,6 +508,21 @@ export default async function PublicPage({
         await requireUser(`${module}:read`);
         record = await getRecord(module, slug);
       }
+      if (designV2 && slug === 'general' && section === 'careers' && settings.general_applications)
+        return (
+          <GeneralApplicationV2
+            demo={isDemo}
+            nonce={nonce}
+            breadcrumbs={
+              <Breadcrumbs
+                items={[
+                  { label: 'Careers', href: '/careers' },
+                  { label: 'General application', href: '/careers/general' },
+                ]}
+              />
+            }
+          />
+        );
       if (slug === 'general' && section === 'careers' && settings.general_applications)
         return (
           <div className="wrap section form-page">
@@ -435,6 +546,35 @@ export default async function PublicPage({
                 .includes(f.id)
             )
           : [];
+      if (designV2 && section === 'careers')
+        return (
+          <>
+            {query.preview === 'true' && (
+              <div className="preview-banner">
+                Private preview. This content may not be published.{' '}
+                <Link href={`/admin/${module}/${r.id}`}>Return to editor</Link>
+              </div>
+            )}
+            <JobDetailV2
+              job={r}
+              demo={isDemo}
+              nonce={nonce}
+              breadcrumbs={
+                <Breadcrumbs
+                  items={[
+                    { label: 'Careers', href: '/careers' },
+                    { label: r.title, href: `/careers/${r.slug}` },
+                  ]}
+                />
+              }
+              schema={
+                query.preview !== 'true' && (
+                  <DetailSchema record={r} section={section} settings={settings} />
+                )
+              }
+            />
+          </>
+        );
       if (designV2 && section === 'research') {
         const wanted = String(r.data.related_services || '')
           .split(/\r?\n/)
@@ -801,6 +941,14 @@ export default async function PublicPage({
         </article>
       );
     }
+    if (designV2 && section === 'careers')
+      return (
+        <CareersIndexV2
+          jobs={data}
+          settings={settings}
+          breadcrumbs={<Breadcrumbs items={[{ label: 'Careers', href: '/careers' }]} />}
+        />
+      );
     if (designV2 && section === 'research')
       return (
         <ResearchIndexV2
@@ -910,6 +1058,18 @@ export default async function PublicPage({
   if (section === 'methodology') {
     const page = await getRecord('pages', 'methodology', !previewPage);
     const home = await getRecord('pages', 'home', true);
+    if (designV2)
+      return (
+        <>
+          {previewBanner}
+          <MethodologyV2
+            page={page}
+            home={home}
+            salesEmail={settings.sales_email}
+            breadcrumbs={<Breadcrumbs items={[{ label: 'Approach', href: '/methodology' }]} />}
+          />
+        </>
+      );
     return (
       <div className="wrap section">
         {previewBanner}

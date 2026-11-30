@@ -19,6 +19,7 @@ export function FilterBar({
   severities,
   years,
   searchLabel = 'Search research',
+  placeholder = 'Title, CVE, product or tag',
   noun = ['entry', 'entries'],
 }: {
   listId: string;
@@ -26,6 +27,7 @@ export function FilterBar({
   severities: Option[];
   years: string[];
   searchLabel?: string;
+  placeholder?: string;
   noun?: [string, string];
 }) {
   const [query, setQuery] = useState('');
@@ -79,7 +81,7 @@ export function FilterBar({
           {searchLabel}
           <input
             type="search"
-            placeholder="Title, CVE, product or tag"
+            placeholder={placeholder}
             value={query}
             onChange={(e) => setQuery(e.target.value)}
           />
@@ -93,17 +95,19 @@ export function FilterBar({
             ))}
           </select>
         </label>
-        <label>
-          Severity
-          <select value={severity} onChange={(e) => setSeverity(e.target.value)}>
-            <option value="">All severities</option>
-            {severities.map((x) => (
-              <option key={x.value} value={x.value}>
-                {x.label}
-              </option>
-            ))}
-          </select>
-        </label>
+        {severities.length > 0 && (
+          <label>
+            Severity
+            <select value={severity} onChange={(e) => setSeverity(e.target.value)}>
+              <option value="">All severities</option>
+              {severities.map((x) => (
+                <option key={x.value} value={x.value}>
+                  {x.label}
+                </option>
+              ))}
+            </select>
+          </label>
+        )}
         <label>
           Year
           <select value={year} onChange={(e) => setYear(e.target.value)}>

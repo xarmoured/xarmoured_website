@@ -1903,3 +1903,121 @@
     margin-left: 0;
   }
 }
+
+/* =====================================================================
+   Remaining pages: methodology, partners, solutions, resources, careers.
+   ===================================================================== */
+.public-site[data-design='v2'] .v2-link-list {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0 var(--space-6);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border-top: 1px solid var(--rule);
+}
+.public-site[data-design='v2'] .v2-link-list li {
+  display: flex;
+  align-items: center;
+  min-height: 56px;
+  border-bottom: 1px solid var(--rule);
+}
+.public-site[data-design='v2'] .v2-status-text {
+  color: var(--ink);
+  font-weight: 600;
+}
+.public-site[data-design='v2'] .v2-audiences {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border-top: 1px solid var(--rule);
+}
+.public-site[data-design='v2'] .v2-audiences > li {
+  display: grid;
+  grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
+  gap: var(--space-7);
+  padding-block: var(--space-6);
+  border-bottom: 1px solid var(--rule);
+}
+.public-site[data-design='v2'] .v2-page .v2-audiences h2 {
+  font-size: var(--text-h3);
+  letter-spacing: -0.015em;
+}
+.public-site[data-design='v2'] .v2-page .v2-audiences p {
+  max-width: 60ch;
+  margin-top: var(--space-3);
+  color: var(--ink-2);
+}
+.public-site[data-design='v2'] .v2-page .v2-audiences .v2-panel-label {
+  margin: 0 0 var(--space-3);
+  color: var(--ink-2);
+  font-size: var(--text-meta);
+  font-weight: 600;
+}
+.public-site[data-design='v2'] .v2-audiences ul {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  padding-left: 1.2em;
+  list-style: disc;
+}
+.public-site[data-design='v2'] .v2-entries {
+  margin-top: var(--space-7);
+}
+.public-site[data-design='v2'] .v2-general-application {
+  display: grid;
+  gap: var(--space-3);
+  justify-items: start;
+  margin-top: var(--space-8);
+  padding-top: var(--space-6);
+  border-top: 1px solid var(--rule);
+}
+.public-site[data-design='v2'] .v2-page .v2-general-application h2 {
+  font-size: var(--text-h3);
+  letter-spacing: -0.015em;
+}
+.public-site[data-design='v2'] .v2-page .v2-general-application p {
+  max-width: 60ch;
+  color: var(--ink-2);
+}
+
+@media (max-width: 1039px) {
+  .public-site[data-design='v2'] .v2-audiences > li {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-4);
+  }
+  .public-site[data-design='v2'] .v2-link-list {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 719px) {
+  .public-site[data-design='v2'] .v2-link-list {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* Resume upload: v1 lays this label out as a flex column. Undo the generic label wrap above,
+   which in a column would push each item into its own column off-screen. */
+.public-site[data-design='v2'] .v2-page .public-form .upload-area {
+  flex-direction: column;
+  flex-wrap: nowrap;
+  align-items: stretch;
+  padding: var(--space-5);
+  border: 1px dashed var(--control);
+  border-radius: 0;
+}
+.public-site[data-design='v2'] .v2-page .public-form .upload-area > * {
+  flex: none;
+}
+.public-site[data-design='v2'] .v2-page .public-form .upload-area input {
+  min-height: 0;
+  padding: var(--space-2) 0;
+  border: 0;
+  background: none;
+  font-size: var(--text-small);
+}
+.public-site[data-design='v2'] .v2-page .public-form .upload-area span {
+  color: var(--ink-2);
+  font-size: var(--text-small);
+}

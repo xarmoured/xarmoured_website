@@ -103,6 +103,18 @@ export function SubmissionForm({
         {demo && <p className="demo-text">Demo submission saved locally. No email was sent.</p>}
       </div>
     );
+  if (result && v2)
+    return (
+      <div className="v2-form-success" role="status">
+        <h2>Application received.</h2>
+        {result.role && <p>Role: {result.role}</p>}
+        <p>
+          Reference: <strong className="mono">{result.reference}</strong>
+        </p>
+        <p>{result.confirmation || 'We will contact you if your experience matches the role.'}</p>
+        {demo && <p className="demo-text">Demo submission saved locally. No email was sent.</p>}
+      </div>
+    );
   if (result)
     return (
       <div className="submission-success" role="status">
@@ -311,9 +323,9 @@ export function SubmissionForm({
           {error}
         </div>
       )}
-      {v2 && type === 'assessment' ? (
+      {v2 ? (
         <button className="v2-button" disabled={isSubmitting}>
-          {isSubmitting ? 'Sending…' : 'Send request'}
+          {isSubmitting ? 'Sending…' : type === 'application' ? 'Send application' : 'Send request'}
         </button>
       ) : (
         <button className="button" disabled={isSubmitting}>
