@@ -17,6 +17,7 @@ import { Menu, X, ChevronDown, Sun, Moon, Monitor } from 'lucide-react';
 import { Brand } from './ui';
 import { BrandMark } from './v2/brand-mark';
 import { designV2 } from '@/lib/design';
+import { applyTheme } from '@/lib/theme';
 
 export function ThemeControl() {
   const [theme, setTheme] = useState('system');
@@ -30,7 +31,7 @@ export function ThemeControl() {
     const update = () => {
       try {
         if (!localStorage.getItem('xa-theme') || localStorage.getItem('xa-theme') === 'system')
-          document.documentElement.dataset.theme = media.matches ? 'dark' : 'light';
+          applyTheme(media.matches ? 'dark' : 'light');
       } catch {}
     };
     media.addEventListener('change', update);
@@ -41,12 +42,15 @@ export function ThemeControl() {
     try {
       localStorage.setItem('xa-theme', next);
     } catch {}
-    document.documentElement.dataset.theme =
+    applyTheme(
       next === 'system'
         ? matchMedia('(prefers-color-scheme: dark)').matches
           ? 'dark'
           : 'light'
-        : next;
+        : next === 'light'
+          ? 'light'
+          : 'dark'
+    );
     window.dispatchEvent(new Event('xa-theme-change'));
   };
   return (
