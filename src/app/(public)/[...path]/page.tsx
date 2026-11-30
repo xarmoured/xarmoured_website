@@ -72,7 +72,17 @@ export async function generateMetadata({
     r?.data.seo_title || r?.title || labels[path[0]] || path[0].replaceAll('-', ' '),
     r?.data.seo_description || r?.data.summary || fallbackDescriptions[path[0]],
     query.preview === 'true',
-    r?.data.og_image
+    r?.data.og_image,
+    {
+      data: r?.data,
+      article:
+        r && path[1] && ['research', 'resources'].includes(path[0])
+          ? {
+              published: r.data.publication_date || r.published_at || undefined,
+              modified: r.updated_at || undefined,
+            }
+          : undefined,
+    }
   );
 }
 export default async function PublicPage({

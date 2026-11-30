@@ -1,6 +1,7 @@
 import type { MetadataRoute } from 'next';
 import { listRecords, siteSettings } from '@/lib/server';
 import { siteOrigin } from '@/lib/seo';
+import { isCanonicalElsewhere } from '@/lib/canonical';
 export const dynamic = 'force-dynamic';
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const [base, settings] = await Promise.all([siteOrigin(), siteSettings()]);
@@ -60,6 +61,8 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     for (const r of g.rows) {
       if (g.module === 'pages') {
         if (reserved.has(r.slug)) continue;
+        // A copy whose canonical_path points at another URL is not listed; the target is.
+        if (isCanonicalElsewhere(`/${r.slug}`, r.data)) continue;
         add(`/${r.slug}`, r.updated_at);
       } else
         add(

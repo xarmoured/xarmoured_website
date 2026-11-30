@@ -67,6 +67,8 @@ Changes from v1, in order:
 6. **Protocol.** Smaller, below the evidence, clearly tagged. It stays on the homepage because it is the company's direction, but it no longer competes with what is for sale.
 7. **CTA.** One button. If `settings.sales_email` is set, show it as a link below the sentence.
 
+Search: the title, description and lead sentence for the homepage are in [08-seo-aeo.md](08-seo-aeo.md#homepage). Every page in this doc also follows the 08 content standard (title format, one H1, an opening that answers on its own, question headings, internal links).
+
 The CMS homepage fields (`eyebrow`, `headline`, `summary`, `primary_*`, `secondary_*`, `services_heading`, `research_heading`, `final_cta`, `lifecycle_*`, `show_*`) keep working. `eyebrow` is no longer rendered; leave the field in place so nothing breaks. Suggested copy is in the prototype.
 
 ### Mobile (390 px)
@@ -99,7 +101,7 @@ Related research    (IndexList, only if related_research exists)
 Questions           (<details> list from CMS FAQs)
 ▓ CTA band ▓
 ```
-Render only populated fields, as now. Keep Service JSON-LD.
+Render only populated fields, as now. Keep Service JSON-LD, with the changes in 08. "Questions" uses the answer-block pattern from 08. Aim for 600–1,200 words of real scope detail; today these pages carry about 220–245.
 
 ## Research index `/research` and detail `/research/[slug]`
 Index: heading, one sentence on disclosure policy, `FilterBar` (category, severity, year, sort), then `IndexList`. Empty state: "Research appears here after the vendor has released a fix. Read how we approach testing." plus link.
@@ -115,6 +117,7 @@ Timeline                                                  (dated ordered list)
 Body (72ch, Markdown, code blocks with copy button)
 Related service___
 ```
+Research pages carry links to NVD, GHSA and the vendor advisory, and a visible "Updated" date. Each write-up covers root cause, generic vulnerable pattern, how to test for it and the fix (08, new pages item 8).
 
 ## Protocol `/protocol`
 Lead with the "In development, not yet available" tag in the first screen. Use the same path vocabulary: Evidence → Finding → Remediation → Retest → Measured improvement as a horizontal rail with octagon nodes, all labelled with maturity from `capabilities.ts`. No screenshots or mock dashboards until there is a real product to show.
@@ -136,6 +139,9 @@ Tell us about the system. We reply with a proposed scope.
 
 ## Sample report `/sample-report`
 A page, not just a PDF link: the report's structure as a contents list, two complete `FindingCard`s, then the PDF download with its file size.
+
+## FAQ `/faq`
+The question list as `h2`s with direct answers, grouped by Scope, Process, Report and retest, and Commercial. Today the page has no answers (08, S3). Ends with the CTA band.
 
 ## About `/about`
 Founder-led story told plainly: who, why, what is available, what is in development (from `capabilities.ts` `direction`). No team grid unless there are real people to show.
