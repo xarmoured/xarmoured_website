@@ -1,0 +1,59 @@
+# 07 · Rollout
+
+Speed work ships first because it is invisible and low risk. The visual change ships behind a flag so it can be reviewed on the real CMS content before anyone outside sees it.
+
+## Phase 0 · Baseline (half a day)
+- Run the measurements in [05-performance.md](05-performance.md#measuring) on production and staging. Commit `docs/v2/perf-log.md`.
+- Screenshot every public route in both themes at 390 and 1440 px as the "before" set.
+
+## Phase 1 · Speed, no visual change
+Each line is one PR. All existing tests stay green: `npm run typecheck`, `npm run test`, `npm run build`, and `tests/production-smoke.mjs`.
+
+| PR | Change | Done when |
+|---|---|---|
+| 1.1 | Public data layer with anonymous client, React `cache()`, column selection | Homepage makes one read per module per request; no duplicates |
+| 1.2 | Tag-based caching + `revalidateTag` on every admin write | Publishing a service shows on the public page within seconds; drafts never appear |
+| 1.3 | Proxy: auth only on admin and auth paths; cached redirects | Public request does no Supabase auth work; redirects still resolve |
+| 1.4 | Split CSS into admin and public bundles | Public pages load no admin CSS and vice versa; visual diff shows no change |
+| 1.5 | Remove `Reveal` from public pages; `Status` without framer-motion | framer-motion absent from public route bundles |
+| 1.6 | Server header and footer with client islands | Menu and services panel keyboard tests still pass |
+| 1.7 | CSP option chosen and trialled on staging (05, F2) | Security headers and Turnstile pass smoke tests |
+
+## Phase 2 · Foundations
+| PR | Change |
+|---|---|
+| 2.1 | `tokens.css` scoped under `.public-site` behind a `data-design="v2"` attribute on the public wrapper |
+| 2.2 | Fira Sans and Plex Mono through `next/font`; Inter removed from public |
+| 2.3 | `BrandMark` SVG, new icon set, `logo.png` replaced |
+| 2.4 | Primitives: `Button`, `Link`, `Tag`, `Panel`, `IndexList`, `SectionHead` |
+
+The design flag: an environment variable `NEXT_PUBLIC_DESIGN_V2=true` on staging only, read in the public layout to set `data-design="v2"` and swap component sets. Production stays on v1 until Phase 4.
+
+## Phase 3 · Pages
+In this order, each behind the flag: homepage (with `AttackPath`, `ProcessRail`, `FindingCard`), services index and detail, assessment, research index and detail, sample report, Protocol, About, the remaining CMS pages, 404. Split the catch-all into real routes (05, F7) as each page is rebuilt.
+
+Each page PR includes before and after screenshots in both themes at 390 and 1440 px, and an axe run with zero violations.
+
+## Phase 4 · Launch
+- Content review: every claim on every page checked against `brand-system.md` and `capabilities.ts`. Researcher names filled in on research rows. Reply-time promise confirmed.
+- Measure again with the same method as Phase 0. Record the comparison in `perf-log.md`.
+- Turn the flag on in production. Keep v1 components for one release so it can be switched back by environment variable.
+- Remove v1 public components and CSS in the following release.
+
+## Acceptance criteria for v2 as a whole
+- Budgets in 05 met on the five measured routes, or each miss explained.
+- WCAG 2.2 AA checklist in 06 passes in both themes; manual keyboard and screen reader passes done.
+- No numbered labels outside real sequences. No all-caps labels. No trailing arrows on links. Mono only on literal technical strings.
+- "Request an assessment" is the only name for the primary action across the site.
+- Every maturity label comes from `capabilities.ts`, every diagram is labelled illustrative, every research item credits its researcher.
+- Admin UI is visually and functionally unchanged.
+
+## Risks
+| Risk | Mitigation |
+|---|---|
+| Cached pages show stale content after publish | Tags on every read and `revalidateTag` on every write path; a test that publishes and reads back |
+| A cached read uses a cookie-bound client and caches someone's view | Public data layer uses only the anonymous client; lint rule or code review check that `cookies()` is not called inside cached functions |
+| CSP change breaks Turnstile or hydration | Trial on staging first; keep nonces on form routes (option B) if in doubt |
+| 21st.dev components bring in heavy dependencies or unclear licences | The checklist in 02; bundle size check in each PR |
+| Fira Sans changes line breaks in CMS headlines | Review every CMS headline in Phase 4; headlines use `text-wrap: balance` |
+| The hero diagram misrepresents real work | It is labelled illustrative, and its scenario is a well-documented class: broken object-level authorization, listed first in the OWASP API Security Top 10 (2023) |

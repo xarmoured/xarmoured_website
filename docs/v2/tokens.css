@@ -1,0 +1,104 @@
+/* Xarmoured design v2 tokens.
+   Reference values for docs/v2/01-design-direction.md.
+   Scope these under .public-site when moving them into the app so the admin is unaffected. */
+
+:root {
+  /* Color, dark (flagship) */
+  --ground: #000000;        /* hero, final CTA, footer */
+  --surface: #101316;       /* page */
+  --raised: #181d22;        /* panels, process band */
+  --rule: #2a3138;          /* decorative hairlines only */
+  --control: #5c6670;       /* input and control borders, 3.2:1 */
+  --ink: #f2f4f5;           /* text, 16.9:1 */
+  --ink-2: #9aa4ae;         /* secondary text, 7.4:1 */
+  --signal: #fc5b02;        /* logo orange: the path and the primary action */
+  --signal-hover: #ff7a2e;
+  --signal-text: #fc5b02;   /* orange used as text, 5.9:1 */
+  --on-signal: #000000;     /* text on orange, 6.6:1 */
+  --verify: #55c8c3;        /* boundary, retest, available, focus */
+  --risk: #f06f73;
+  --warn: #e4b567;
+
+  /* Type */
+  --font-sans: 'Fira Sans', ui-sans-serif, system-ui, sans-serif;
+  --font-mono: 'IBM Plex Mono', ui-monospace, 'SFMono-Regular', Menlo, monospace;
+  --text-display: clamp(2.5rem, 1.5rem + 3.4vw, 4.5rem);
+  --text-h2: clamp(2rem, 1.45rem + 2.2vw, 3.25rem);
+  --text-h3: 1.375rem;
+  --text-lead: clamp(1.125rem, 1.05rem + 0.3vw, 1.3125rem);
+  --text-body: 1rem;
+  --text-ui: 0.9375rem;
+  --text-small: 0.875rem;
+  --text-meta: 0.8125rem;
+  --leading-tight: 1.02;
+  --leading-body: 1.6;
+  --tracking-display: -0.025em;
+
+  /* Space */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 24px;
+  --space-6: 32px;
+  --space-7: 48px;
+  --space-8: 64px;
+  --space-9: 96px;
+  --space-10: 128px;
+  --wrap: 1240px;
+  --gutter: clamp(20px, 4vw, 48px);
+  --header-height: 68px;
+
+  /* Shape: the octagon language. Apply clip-path to ::before/::after only. */
+  --cut: 10px;
+  --cut-lg: 22px;
+  --shape-octagon: polygon(
+    var(--cut) 0, calc(100% - var(--cut)) 0, 100% var(--cut), 100% calc(100% - var(--cut)),
+    calc(100% - var(--cut)) 100%, var(--cut) 100%, 0 calc(100% - var(--cut)), 0 var(--cut)
+  );
+  --shape-corner: polygon(0 0, calc(100% - var(--cut-lg)) 0, 100% var(--cut-lg), 100% 100%, 0 100%);
+  --shape-marker: polygon(30% 0, 70% 0, 100% 30%, 100% 70%, 70% 100%, 30% 100%, 0 70%, 0 30%);
+
+  /* Motion */
+  --ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --ease-stamp: cubic-bezier(0.3, 1.5, 0.5, 1);
+  --duration-fast: 160ms;
+  --duration-base: 240ms;
+  --duration-draw: 900ms;
+
+  color-scheme: dark;
+}
+
+:root[data-theme='light'] {
+  --surface: #f3f5f6;       /* cool paper, not cream */
+  --raised: #ffffff;
+  --rule: #d5dade;
+  --control: #7a848e;       /* 3.5:1 */
+  --ink: #101316;           /* 17.0:1 */
+  --ink-2: #535d67;         /* 6.1:1 */
+  --signal-text: #b33f00;   /* 5.3:1; never use --signal for text in light mode */
+  --verify: #0e6b66;        /* 5.8:1 */
+  --risk: #b3262f;          /* 5.9:1 */
+  --warn: #70500f;
+  color-scheme: light;
+}
+
+/* The ground bands (hero, CTA, footer) stay dark in both themes. */
+.band-ground {
+  --surface: #000000;
+  --ink: #f2f4f5;
+  --ink-2: #9aa4ae;
+  --signal-text: #fc5b02;
+  --verify: #55c8c3;
+  --risk: #f06f73;
+  background: var(--ground);
+  color: var(--ink);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --duration-fast: 0ms;
+    --duration-base: 0ms;
+    --duration-draw: 0ms;
+  }
+}

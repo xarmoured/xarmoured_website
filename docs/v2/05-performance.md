@@ -1,0 +1,116 @@
+# 05 · Performance
+
+No speed numbers are claimed here. These findings come from reading the code. Measure the baseline (last section) before changing anything, so the improvement can be shown rather than asserted.
+
+## Why v1 is slower than it needs to be
+
+### 1. Every public page is rendered on every request
+- `src/app/(public)/layout.tsx` sets `export const dynamic = 'force-dynamic'`.
+- `src/proxy.ts` generates a fresh CSP nonce per request. Nonce-based CSP requires dynamic rendering in Next.js, so even without the flag nothing could be prerendered.
+
+A marketing site whose content changes when someone presses Publish is being rebuilt for every visitor.
+
+### 2. About eleven database round trips per homepage view, three of them duplicates
+`listRecords()` in `src/lib/server.ts` is not wrapped in React `cache()` (only `siteSettings` and `currentUser` are). On `/`:
+
+| Caller | Reads |
+|---|---|
+| Public layout `generateMetadata` | `seo` |
+| Public layout | `navigation`, `announcements`, `services`, `service_categories`, `seo` (again) |
+| Home `generateMetadata` | `pages` |
+| Home page | `pages` (again), `services` (again), `research`, plus `siteSettings` |
+
+Each query is `select('*')` with `limit(1000)`, so the homepage downloads every published research record's full JSON to show three rows.
+
+### 3. The proxy does work on every request
+`src/proxy.ts` creates a Supabase server client and calls `auth.getClaims()` for every path, public pages included. For visitors without auth cookies that is cheap. For anyone with a session cookie (the team browsing their own site) it may involve a token check or refresh. Public GET requests also re-fetch the redirects table from Supabase every 5 seconds per instance (`cache: 'no-store'`).
+
+### 4. One CSS bundle for two different apps
+`src/app/layout.tsx` imports both `globals.css` (82 KB raw, mostly the admin workspace) and `public.css` (49 KB raw) at the root, so public visitors download admin styles and admins download public styles. The October audit also notes "multiple accumulated responsive/polish layers" in the public CSS.
+
+### 5. Animation library and client components on public pages
+- `Reveal` and `Status` in `src/components/ui.tsx` import framer-motion; `Reveal` is used on public pages (`company-pages.tsx`, the catch-all page).
+- `public-shell.tsx` is one `'use client'` file holding both the header and the footer, so the footer's links and the header's markup hydrate even though only the menu toggles need to.
+- `public-experiences.tsx` is entirely client-side, including the publication list.
+
+### 6. Fonts load late
+Inter and Plex Mono are pulled in with CSS `@import` from `@fontsource` inside `globals.css`. There is no preload and no metric-matched fallback, which risks a late swap and layout shift on headlines.
+
+### 7. One route file for everything
+`src/app/(public)/[...path]/page.tsx` is 1,045 lines and branches on `section`. Nothing can be generated per route (`generateStaticParams`), and every section ships through the same server bundle.
+
+### 8. Assets
+`public/logo.png` is 133 KB for a 512 px mark that can be a 1 KB SVG. `public/Bold Orange X Octagon Logo.png` has spaces in its name and should be renamed or removed.
+
+## Budgets
+
+| Metric | Budget (75th percentile, mobile) |
+|---|---|
+| Largest Contentful Paint | ≤ 1.8 s |
+| Interaction to Next Paint | ≤ 150 ms |
+| Cumulative Layout Shift | ≤ 0.05 |
+| Time to First Byte, cached HTML | ≤ 200 ms |
+| JavaScript, homepage, compressed | ≤ 90 KB (framework included) |
+| CSS, public, compressed | ≤ 25 KB |
+| Fonts | 3 Fira weights + 1 Plex weight, latin, WOFF2, ≤ 100 KB total |
+| Requests before first paint | HTML, 1 CSS, 2 preloaded fonts |
+
+Any PR that breaks a budget explains why in its description.
+
+## The fixes, in order of payoff
+
+### F1 · Cache public data and revalidate on publish (biggest win, lowest risk)
+- Add a public data layer, for example `src/lib/public-data.ts`, using the **anonymous** Supabase client with no cookies. RLS already limits anonymous reads to published records, so caching cannot leak drafts.
+- Cache each read with a tag per module (`records:services`, `records:research`, `settings`). Next 16 offers `'use cache'` with `cacheTag`/`cacheLife` when `cacheComponents` is enabled, and `unstable_cache` otherwise. Per `AGENTS.md`, read `node_modules/next/dist/docs/` for the installed version before choosing.
+- Call `revalidateTag()` for the module after every successful save, publish, unpublish, reorder and delete in `src/app/api/admin/*` and `src/app/admin/actions.ts`.
+- Select only the columns each view needs. The homepage needs three research rows, not up to a thousand.
+- Wrap any remaining per-request reads in React `cache()` so one request never asks twice.
+- Preview (`?preview=true`) keeps its current authenticated, uncached path.
+
+### F2 · Let public pages be prerendered
+Remove `force-dynamic` from the public layout once F1 is in. Then decide the CSP approach:
+
+| Option | How | Trade-off |
+|---|---|---|
+| A. Hash/SRI-based CSP for public routes | Next's experimental SRI support emits integrity hashes, so pages can be static with a strict `script-src`. The inline theme script is a fixed string, so its hash can go in the policy | Experimental; check that it works with the installed Next version and the webpack build. Trial on staging |
+| B. Nonce only where needed | Keep the nonce on `/admin`, `/assessment`, `/careers/*` (Turnstile forms) and previews. Other public pages use the hash policy from A | Two CSP policies to maintain |
+| C. Keep nonces everywhere | Pages stay dynamic, but F1 makes each render cheap | Smallest change; slower first byte than static |
+
+Recommended: ship F1 with option C first (safe), then trial A or B on staging and keep it if security headers and Turnstile still pass `tests/production-smoke.mjs`.
+
+### F3 · Make the proxy cheap for visitors
+- Only create the Supabase client and call `getClaims()` for `/admin`, `/api/admin` and `/auth` paths.
+- Move published redirects into a cached read tagged `records:redirects` (or into `next.config.ts` for permanent ones), instead of a 5-second poll.
+- Keep the route-index 404 logic; it already fails open.
+
+### F4 · Split and trim CSS
+- `src/app/admin/admin.css` imported only by the admin layout. `src/app/(public)/site.css` imported only by the public layout.
+- Rebuild public CSS from `docs/v2/tokens.css` and the component specs, rather than adding a fifth layer on top of v1.
+- Check whether public pages use Tailwind utilities at all. If not, keep Tailwind for admin only.
+
+### F5 · Cut public JavaScript
+- Delete `Reveal` from public pages. Make `Status` a plain span. framer-motion then only loads in admin (`content-order.tsx`).
+- Split `public-shell.tsx` into a server `SiteHeader` and `SiteFooter` plus two islands: the menu dialog and the services panel.
+- Make `ProcessRail`, `IndexList` and `FindingCard` server components. Only `FilterBar`, the hero controller and the forms hydrate.
+- Keep `AnalyticsTracker`. It is small and already uses `keepalive`.
+
+### F6 · Fonts
+- Self-host Fira Sans 400/600/800 and IBM Plex Mono 400, latin subset, WOFF2.
+- Load them with `next/font/local` (or `next/font` with the fontsource files) so they are preloaded and get a metric-adjusted fallback, which removes the swap shift.
+- Preload only 400 and 800. 600 and the mono can load normally.
+- Remove Inter.
+
+### F7 · Real routes
+Split the catch-all into `services/[slug]`, `research/[slug]`, `careers/[slug]`, `resources/[slug]`, `industries/[slug]`, `protocol`, `assessment`, `security`, `sample-report`, with `generateStaticParams` from published slugs. Keep the catch-all for CMS `pages` only. Route-level 404s become simpler too.
+
+### F8 · Assets
+Replace `logo.png` with an SVG mark and generate the icon set from it. Keep `og-image.jpg` at about 1200 × 630, under 150 KB. No other images are needed on the homepage.
+
+## Measuring
+
+Before work starts, and after each phase:
+
+1. `npm run build`. Record the per-route JavaScript size the build prints.
+2. Lab: Lighthouse (mobile, simulated throttling), three runs per page, median, for `/`, `/services`, one service, `/research`, `/assessment`. Or WebPageTest on a mid-range Android profile.
+3. Field: the Core Web Vitals report in Search Console once there is enough traffic. Optionally report `web-vitals` values to `/api/events`; that needs a new event name in the database allowlist (a small migration).
+4. Record results in `docs/v2/perf-log.md` with date, commit and environment. Don't publish a number that was not measured.
