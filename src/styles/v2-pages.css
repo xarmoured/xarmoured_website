@@ -154,11 +154,12 @@
   transform-origin: center;
 }
 
-/* Final, verified state: what the server renders and what reduced motion shows. */
+/* Final, verified state: what the server renders and what reduced motion shows. Each hop is its
+   own path (attack-path.tsx), so hiding a hop is a full dash offset; --i staggers the draw. */
 .public-site[data-design='v2'] :is(.ap-path, .ap-retest) {
-  stroke-dasharray: var(--len, 2000);
+  stroke-dasharray: var(--len);
   stroke-dashoffset: 0;
-  transition: stroke-dashoffset var(--duration-draw) var(--ease-out);
+  transition: stroke-dashoffset 360ms var(--ease-out) calc(var(--i, 0) * 180ms);
 }
 .public-site[data-design='v2'] .ap-beyond {
   opacity: 0.18;
@@ -178,12 +179,10 @@
   transition: opacity var(--duration-base);
 }
 
-/* Stages, set by the controller or the stepper. */
-.public-site[data-design='v2'] .ap[data-stage='0'] .ap-path {
-  stroke-dashoffset: calc(var(--len, 2000) * 0.62);
-}
-.public-site[data-design='v2'] .ap[data-stage='1'] .ap-path {
-  stroke-dashoffset: calc(var(--len, 2000) * 0.2);
+/* Stages, set by the controller or the stepper. Discover: first hop. Trace: up to the API. */
+.public-site[data-design='v2'] .ap[data-stage='0'] .ap-path:not([data-hop='0']),
+.public-site[data-design='v2'] .ap[data-stage='1'] .ap-path[data-hop='3'] {
+  stroke-dashoffset: var(--len);
 }
 .public-site[data-design='v2'] .ap:is([data-stage='0'], [data-stage='1']) .ap-beyond {
   opacity: 0;
@@ -201,7 +200,7 @@
 .public-site[data-design='v2']
   .ap:is([data-stage='0'], [data-stage='1'], [data-stage='2'], [data-stage='3'])
   .ap-retest {
-  stroke-dashoffset: var(--len, 2000);
+  stroke-dashoffset: var(--len);
 }
 .public-site[data-design='v2']
   .ap:is([data-stage='0'], [data-stage='1'], [data-stage='2'], [data-stage='3'])
@@ -2020,4 +2019,9 @@
 .public-site[data-design='v2'] .v2-page .public-form .upload-area span {
   color: var(--ink-2);
   font-size: var(--text-small);
+}
+
+/* The stepper is disabled until its script is ready (attack-path-controller.tsx). */
+.public-site[data-design='v2'] .ap-stepper button:disabled {
+  cursor: default;
 }
