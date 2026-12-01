@@ -1,7 +1,7 @@
 import { createElement as h } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
-import { AboutV2, CmsPageV2, NotFoundV2 } from '../src/components/v2/company';
+import { AboutV2, CmsPageV2, FaqPageV2, NotFoundV2, groupFaqs } from '../src/components/v2/company';
 import { notFoundHtmlV2 } from '../src/lib/not-found-html';
 import { BRAND_MARK_PATHS } from '../src/design/brand-mark-paths';
 import { direction, maturityTagLabel } from '../src/lib/capabilities';
@@ -81,5 +81,37 @@ describe('404', () => {
     expect(doc).toContain('<meta name="robots" content="noindex">');
     expect(doc).not.toContain('<script');
     for (const p of BRAND_MARK_PATHS) expect(doc).toContain(p.d);
+  });
+});
+
+describe('FaqPageV2', () => {
+  const faqs = [
+    record('a', 'What does an assessment include?', {
+      answer: 'Scope **and** testing.',
+      category: 'General',
+    }),
+    record('b', 'Do you test APIs?', { answer: 'Yes.', category: 'API Security' }),
+    record('c', 'Can you retest?', { answer: 'Yes.', category: 'General' }),
+  ];
+
+  it('groups by category in CMS order', () => {
+    expect(groupFaqs(faqs).map(([k, v]) => [k, v.map((f) => f.id)])).toEqual([
+      ['General', ['a', 'c']],
+      ['API Security', ['b']],
+    ]);
+  });
+
+  it('renders every question as a details element with its answer', () => {
+    const html = renderToStaticMarkup(h(FaqPageV2, { title: 'FAQs', faqs, breadcrumbs: null }));
+    expect(html.match(/<h1[ >]/g)).toHaveLength(1);
+    expect(html.match(/<details/g)).toHaveLength(3);
+    expect(html).toContain('<strong>and</strong>');
+    expect(html).toContain('>API Security</h2>');
+  });
+
+  it('shows a way to ask when nothing is published', () => {
+    const html = renderToStaticMarkup(h(FaqPageV2, { title: 'FAQs', faqs: [], breadcrumbs: null }));
+    expect(html).not.toContain('<details');
+    expect(html).toContain('href="/assessment"');
   });
 });

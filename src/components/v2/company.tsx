@@ -194,6 +194,79 @@ export function CmsPageV2({
   );
 }
 
+/** Group published FAQ records by category, keeping CMS order within and across groups. */
+export function groupFaqs(faqs: RecordData[]) {
+  const groups = new Map<string, RecordData[]>();
+  for (const f of faqs) {
+    const key = oneLine(f.data.category) || 'General';
+    groups.set(key, [...(groups.get(key) || []), f]);
+  }
+  return [...groups.entries()];
+}
+
+/**
+ * FAQ: the CMS page supplies the title and intro; the answers come from the FAQs module, grouped
+ * by category. Each question is a native <details>, so it works without JavaScript.
+ */
+export function FaqPageV2({
+  title,
+  summary,
+  content,
+  faqs,
+  salesEmail,
+  breadcrumbs,
+}: {
+  title: string;
+  summary?: string;
+  content?: string;
+  faqs: RecordData[];
+  salesEmail?: string;
+  breadcrumbs: ReactNode;
+}) {
+  const groups = groupFaqs(faqs);
+  return (
+    <div className="v2-page">
+      <article className="v2-block v2-page-top" aria-labelledby="page-title">
+        <div className="v2-wrap">
+          {breadcrumbs}
+          <h1 id="page-title" className="v2-page-title">
+            {oneLine(title)}
+          </h1>
+          {summary && <p className="v2-lead-page">{summary}</p>}
+          {content && (
+            <div className="v2-prose v2-page-body">
+              <Markdown>{content}</Markdown>
+            </div>
+          )}
+          {groups.length ? (
+            groups.map(([category, items]) => (
+              <section className="v2-faq-group" key={category} aria-label={category}>
+                {groups.length > 1 && <h2 className="v2-faq-heading">{category}</h2>}
+                <div className="v2-faqs">
+                  {items.map((f) => (
+                    <details key={f.id} id={f.slug || undefined}>
+                      <summary>{f.title}</summary>
+                      <div className="v2-prose">
+                        <Markdown>{f.data.answer || ''}</Markdown>
+                      </div>
+                    </details>
+                  ))}
+                </div>
+              </section>
+            ))
+          ) : (
+            <p className="v2-page-body">
+              No questions are published yet.{' '}
+              <TextLink href="/assessment">Ask us directly</TextLink>.
+            </p>
+          )}
+        </div>
+      </article>
+      <CtaBand salesEmail={salesEmail} />
+    </div>
+  );
+}
+
 /** 404 on the black ground: the octagon, one sentence, three ways on. */
 export function NotFoundV2() {
   return (

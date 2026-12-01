@@ -2025,3 +2025,14 @@
 .public-site[data-design='v2'] .ap-stepper button:disabled {
   cursor: default;
 }
+
+/* FAQ page: answers from the FAQs module, grouped by category. */
+.public-site[data-design='v2'] .v2-faq-group {
+  max-width: 72ch;
+  margin-top: var(--space-7);
+}
+.public-site[data-design='v2'] .v2-faq-heading {
+  margin-bottom: var(--space-4);
+  font-size: 1.25rem;
+  font-weight: 600;
+}

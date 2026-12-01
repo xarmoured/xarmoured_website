@@ -15,6 +15,7 @@ export function Account({ name, email, demo }: { name: string; email: string; de
       <div className="account-settings">
         <div className="avatar large">{name.slice(0, 2).toUpperCase()}</div>
         <form
+          method="post"
           onSubmit={async (e) => {
             e.preventDefault();
             setPending(true);

@@ -67,6 +67,7 @@ const CODE_ROUTES = new Set([
   'privacy',
   'terms',
   'labs',
+  'faq',
 ]);
 
 const SKIP = ['/admin', '/api', '/auth', '/_next', '/.well-known'];
