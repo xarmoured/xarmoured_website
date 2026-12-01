@@ -46,6 +46,11 @@ describe('classifyPath (real 404 decisions)', () => {
     ])
       expect(c(p), p).toBe('ok');
   });
+  it('serves /faq from the FAQs module even without a CMS page record', () => {
+    const empty = { pages: [], details: {}, redirects: [] };
+    expect(classifyPath('/faq', empty)).toBe('ok');
+    expect(classifyPath('/pricing', empty)).toBe('missing');
+  });
   it('accepts published detail records and the general application', () => {
     expect(c('/services/web-application-penetration-testing')).toBe('ok');
     expect(c('/industries/ecommerce')).toBe('ok');

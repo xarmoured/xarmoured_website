@@ -29,6 +29,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     '/privacy',
     '/terms',
     '/security',
+    '/faq',
   ].forEach((p) => add(p));
   if (settings.research_enabled !== false) add('/research');
   if (settings.careers_enabled !== false) add('/careers');

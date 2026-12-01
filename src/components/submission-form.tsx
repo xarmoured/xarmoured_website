@@ -176,6 +176,8 @@ export function SubmissionForm({
   return (
     <form
       className="public-form"
+      // A click before hydration would otherwise submit as GET and put personal details in the URL.
+      method="post"
       ref={formRef}
       onFocus={trackStart}
       onSubmit={handleSubmit(submit, () =>

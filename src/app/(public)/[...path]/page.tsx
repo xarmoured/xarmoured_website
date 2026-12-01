@@ -18,14 +18,14 @@ import { lifecycle } from '@/lib/lifecycle';
 import { enquiryTopics, researchAttribution } from '@/lib/capabilities';
 import { ProtocolPage, PartnersPage, SolutionsPage } from '@/components/company-pages';
 import { MaturityTag, DirectionList } from '@/components/protocol';
-import { Breadcrumbs, DetailSchema, pageMetadata } from '@/lib/seo';
+import { Breadcrumbs, DetailSchema, JsonLd, pageMetadata } from '@/lib/seo';
 import { designV2 } from '@/lib/design';
 import { ServiceDetailV2, ServicesIndexV2 } from '@/components/v2/services';
 import { AssessmentV2 } from '@/components/v2/assessment';
 import { ResearchDetailV2, ResearchIndexV2 } from '@/components/v2/research';
 import { SampleReportV2 } from '@/components/v2/sample-report';
 import { ProtocolV2 } from '@/components/v2/protocol';
-import { AboutV2, CmsPageV2 } from '@/components/v2/company';
+import { AboutV2, CmsPageV2, FaqPageV2, groupFaqs } from '@/components/v2/company';
 import {
   CareersIndexV2,
   EntriesIndexV2,
@@ -77,8 +77,10 @@ export async function generateMetadata({
     protocol: 'Protocol (in development)',
     partners: 'Partners and collaboration',
     industries: 'Solutions',
+    faq: 'Penetration testing FAQs',
   };
   const fallbackDescriptions: Record<string, string> = {
+    faq: 'Answers about scope, manual testing, reports, production safeguards and retesting.',
     protocol:
       'Protocol is the security engineering platform being developed by Xarmoured to connect offensive assessments, defensive validation and security intelligence. In development; not generally available.',
     industries:
@@ -1333,6 +1335,71 @@ export default async function PublicPage({
             </p>
             <ButtonLink href="/assessment">Talk about deliverables</ButtonLink>
           </div>
+        )}
+      </div>
+    );
+  }
+  if (section === 'faq') {
+    const page = await getRecord('pages', 'faq', !previewPage);
+    const faqs = await listRecords('faqs', true);
+    const title = page?.data.headline || page?.title || 'Frequently asked questions';
+    const summary =
+      page?.data.summary ||
+      'Clear answers to the questions clients ask before commissioning security testing.';
+    const schema = faqs.length ? (
+      <JsonLd
+        data={{
+          '@context': 'https://schema.org',
+          '@type': 'FAQPage',
+          mainEntity: faqs.map((f) => ({
+            '@type': 'Question',
+            name: f.title,
+            acceptedAnswer: { '@type': 'Answer', text: String(f.data.answer || '') },
+          })),
+        }}
+      />
+    ) : null;
+    if (designV2)
+      return (
+        <>
+          {previewBanner}
+          {schema}
+          <FaqPageV2
+            title={title}
+            summary={summary}
+            content={page?.data.content}
+            faqs={faqs}
+            salesEmail={settings.sales_email}
+            breadcrumbs={<Breadcrumbs items={[{ label: 'FAQ', href: '/faq' }]} />}
+          />
+        </>
+      );
+    const groups = groupFaqs(faqs);
+    return (
+      <div className="wrap section narrow">
+        {previewBanner}
+        {schema}
+        {intro('FAQ', title, summary)}
+        {page?.data.content && <Markdown>{page.data.content}</Markdown>}
+        {groups.length ? (
+          groups.map(([category, items]) => (
+            <section className="service-faqs" key={category} aria-label={category}>
+              {groups.length > 1 && <h2>{category}</h2>}
+              {items.map((f) => (
+                <details key={f.id} id={f.slug || undefined}>
+                  <summary>
+                    {f.title}
+                    <span aria-hidden="true">+</span>
+                  </summary>
+                  <Markdown>{f.data.answer || ''}</Markdown>
+                </details>
+              ))}
+            </section>
+          ))
+        ) : (
+          <p>
+            No questions are published yet. <Link href="/assessment">Ask us directly</Link>.
+          </p>
         )}
       </div>
     );
