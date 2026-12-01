@@ -14,6 +14,51 @@ export const STAGE_NOTES = [
   'The same path is tested again after the fix. It now stops at the control, and the result goes in the report.',
 ];
 
+/**
+ * The path and the retest are drawn one hop at a time: each hop is its own <path>, because
+ * Chromium restarts a dash pattern at every subpath, so a single multi-part path cannot be partly
+ * drawn (stages 1 to 3 all looked the same). Lengths measured with getTotalLength(). A stage shows
+ * the hops it has reached (04-motion): Discover to Identity, Trace to the API, Validate across the
+ * boundary. --i staggers the draw so the path travels hop by hop.
+ */
+type Hop = { d: string; len: number };
+const HOP_STYLE = (len: number, i: number) => ({ '--len': len, '--i': i }) as React.CSSProperties;
+
+const DESKTOP_PATH: Hop[] = [
+  { d: 'M60 74V124Q60 132 68 132H112', len: 107 },
+  { d: 'M164 154V204Q164 212 172 212H208', len: 99 },
+  { d: 'M256 234V284Q256 292 264 292H300', len: 99 },
+  { d: 'M452 292H491', len: 39 },
+];
+const DESKTOP_RETEST: Hop[] = [
+  { d: 'M68 74V116Q68 124 76 124H112', len: 91 },
+  { d: 'M172 154V196Q172 204 180 204H208', len: 83 },
+  { d: 'M264 234V276Q264 284 272 284H300', len: 83 },
+  { d: 'M452 284H475', len: 23 },
+];
+const MOBILE_PATH: Hop[] = [
+  { d: 'M36 58V102Q36 110 44 110H56', len: 69 },
+  { d: 'M76 134V178Q76 186 84 186H96', len: 69 },
+  { d: 'M116 210V254Q116 262 124 262H136', len: 69 },
+  { d: 'M240 286V330', len: 44 },
+];
+const MOBILE_RETEST: Hop[] = [
+  { d: 'M44 58V94Q44 102 52 102H56', len: 53 },
+  { d: 'M84 134V170Q84 178 92 178H96', len: 53 },
+  { d: 'M124 210V246Q124 254 132 254H136', len: 53 },
+  { d: 'M252 286V312', len: 26 },
+];
+
+function Hops({ hops, className }: { hops: Hop[]; className: string }) {
+  return (
+    <>
+      {hops.map((h, i) => (
+        <path key={h.d} className={className} data-hop={i} style={HOP_STYLE(h.len, i)} d={h.d} />
+      ))}
+    </>
+  );
+}
+
 const NODES = [
   ['Internet', 'public surface'],
   ['Identity', 'session token'],
@@ -78,15 +123,9 @@ function Desktop() {
       <text className="ap-mono" x="542" y="304">
         other tenant
       </text>
-      <path
-        className="ap-path"
-        d="M60 74V124Q60 132 68 132H112M164 154V204Q164 212 172 212H208M256 234V284Q256 292 264 292H300M452 292H491"
-      />
+      <Hops hops={DESKTOP_PATH} className="ap-path" />
       <path className="ap-beyond" d="M491 292H530" />
-      <path
-        className="ap-retest"
-        d="M68 74V116Q68 124 76 124H112M172 154V196Q172 204 180 204H208M264 234V276Q264 284 272 284H300M452 284H475"
-      />
+      <Hops hops={DESKTOP_RETEST} className="ap-retest" />
       <Stop x={469} y={271} />
       <text className="ap-status ap-open" x="500" y="258">
         Boundary crossed
@@ -135,15 +174,9 @@ function Mobile() {
       <text className="ap-mono" x="150" y="399">
         other tenant
       </text>
-      <path
-        className="ap-path"
-        d="M36 58V102Q36 110 44 110H56M76 134V178Q76 186 84 186H96M116 210V254Q116 262 124 262H136M240 286V330"
-      />
+      <Hops hops={MOBILE_PATH} className="ap-path" />
       <path className="ap-beyond" d="M240 330V362" />
-      <path
-        className="ap-retest"
-        d="M44 58V94Q44 102 52 102H56M84 134V170Q84 178 92 178H96M124 210V246Q124 254 132 254H136M252 286V312"
-      />
+      <Hops hops={MOBILE_RETEST} className="ap-retest" />
       <Stop x={224} y={309} />
       <text className="ap-status ap-open" x="16" y="352">
         Boundary crossed
@@ -164,7 +197,7 @@ export function AttackPath({ id = 'attack-path' }: { id?: string }) {
       <ol className="ap-stepper" aria-label="Attack path stages">
         {STAGES.map((stage, i) => (
           <li key={stage}>
-            <button type="button" data-go={i} aria-pressed={i === last}>
+            <button type="button" data-go={i} aria-pressed={i === last} disabled>
               <span aria-hidden="true">{i + 1}</span>
               {stage}
             </button>

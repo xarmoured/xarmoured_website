@@ -17,25 +17,26 @@ export function AttackPathController({ id, notes }: { id: string; notes: string[
     if (!fig) return;
     const note = fig.querySelector('[data-note]');
     const buttons = Array.from(fig.querySelectorAll<HTMLButtonElement>('[data-go]'));
-    fig.querySelectorAll<SVGPathElement>('.ap-path, .ap-retest').forEach((p) => {
-      const length = Math.ceil(p.getTotalLength());
-      if (length) p.style.setProperty('--len', String(length));
-    });
     const timers: number[] = [];
     const set = (stage: number) => {
       fig.dataset.stage = String(stage);
       if (note) note.textContent = notes[stage];
       buttons.forEach((b, i) => b.setAttribute('aria-pressed', String(i === stage)));
     };
+    let observer: IntersectionObserver | undefined;
     const clicks = buttons.map((b) => {
       const onClick = () => {
+        // The visitor took over: stop any running sequence and never start the autoplay later.
         timers.forEach(clearTimeout);
+        observer?.disconnect();
+        observer = undefined;
         set(Number(b.dataset.go));
       };
       b.addEventListener('click', onClick);
       return () => b.removeEventListener('click', onClick);
     });
-    let observer: IntersectionObserver | undefined;
+    // The server renders the stepper disabled so an early click is never silently lost.
+    buttons.forEach((b) => (b.disabled = false));
     if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
       observer = new IntersectionObserver(
         (entries) => {

@@ -87,3 +87,7 @@ The comparison above was taken on Windows builds, which emit no font preloads at
 
 A side finding: with preloads (Linux behaviour) v2's first contentful paint is much earlier than in the Windows comparison above (homepage 1.85 → 1.38 s, `/services` 1.54 → 0.92 s), so production on Vercel should fare better than the first table suggests.
 
+### Option 2 tried: `display: 'optional'` for Fira (1 Dec 2026)
+
+Same method (Linux-like builds, five runs, median), `swap` against `optional`, both with the 400/800 preloads: LCP `/` 2.89 → 2.89 s, `/services` 2.81 → 2.79 s, `/research` 2.76 → 2.82 s, `/assessment` 3.09 → 3.16 s. No difference, so it was not kept. With the fonts preloaded they arrive before the first paint under this throttling, and the remaining LCP time is render delay from page work on the throttled CPU, not the font swap. Further LCP work belongs with the JavaScript budget (framework and island code), not the fonts.
+

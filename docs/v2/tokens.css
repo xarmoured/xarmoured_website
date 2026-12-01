@@ -95,6 +95,20 @@
   color: var(--ink);
 }
 
+/* Large displays (1600 px and wider, such as 2K and 4K monitors): the content column and the type
+   scale grow with the window, continuing from the sizes above, so a wide screen is not a narrow
+   page with empty sides. Long-form text keeps its ch-based measure. */
+@media (min-width: 1600px) {
+  :root {
+    --wrap: min(1680px, 72vw);
+    --text-display: clamp(4.5rem, 2rem + 2.6vw, 6rem);
+    --text-h2: clamp(3.25rem, 1.5rem + 1.6vw, 4.25rem);
+    --text-h3: clamp(1.375rem, 0.75rem + 0.6vw, 1.75rem);
+    --text-lead: clamp(1.3125rem, 0.6rem + 0.75vw, 1.6rem);
+    --text-body: clamp(1rem, 0.6rem + 0.4vw, 1.125rem);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   :root {
     --duration-fast: 0ms;
