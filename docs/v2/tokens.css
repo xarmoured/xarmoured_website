@@ -100,7 +100,7 @@
    page with empty sides. Long-form text keeps its ch-based measure. */
 @media (min-width: 1600px) {
   :root {
-    --wrap: min(1920px, 84vw);
+    --wrap: min(1680px, 72vw);
     --text-display: clamp(4.5rem, 2rem + 2.6vw, 6rem);
     --text-h2: clamp(3.25rem, 1.5rem + 1.6vw, 4.25rem);
     --text-h3: clamp(1.375rem, 0.75rem + 0.6vw, 1.75rem);
