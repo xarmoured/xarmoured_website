@@ -1674,21 +1674,29 @@
   font-size: var(--text-meta);
   font-weight: 600;
 }
+/* Services sit in two fixed columns rather than auto-fill: on wide screens auto-fill made four
+   narrow columns, long titles wrapped to two lines and the rules under each link landed at
+   different heights. Each link also fills its grid cell so rules in a row always line up. */
 .public-site[data-design='v2'] .v2-services-panel ul {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(14rem, 1fr));
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 0 var(--space-6);
   margin: 0;
   padding: 0;
   list-style: none;
+}
+.public-site[data-design='v2'] .v2-services-panel li {
+  display: flex;
 }
 .public-site[data-design='v2'] .v2-services-panel > div + div ul {
   grid-template-columns: minmax(0, 1fr);
 }
 .public-site[data-design='v2'] .v2-services-panel a {
   display: flex;
+  flex: 1;
   align-items: center;
   min-height: 44px;
+  padding-block: var(--space-2);
   border-bottom: 1px solid var(--rule);
   color: var(--ink);
   font-weight: 600;
