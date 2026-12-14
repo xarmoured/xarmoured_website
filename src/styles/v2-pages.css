@@ -2044,3 +2044,30 @@
   font-size: 1.25rem;
   font-weight: 600;
 }
+
+/* Research code blocks: copy button in the block's top-right corner (code-copy.tsx). */
+.public-site[data-design='v2'] .v2-code-block {
+  position: relative;
+}
+.public-site[data-design='v2'] .v2-code-block pre {
+  padding-right: calc(var(--space-4) + 5.5rem);
+}
+.public-site[data-design='v2'] .v2-code-copy {
+  position: absolute;
+  top: var(--space-2);
+  right: var(--space-2);
+  min-width: 24px;
+  min-height: 24px;
+  padding: 2px var(--space-2);
+  border: 1px solid var(--control);
+  background: var(--surface);
+  color: var(--ink);
+  font: 400 var(--text-small) / 1.4 var(--font-sans);
+  cursor: pointer;
+}
+.public-site[data-design='v2'] .v2-code-copy:hover {
+  border-color: var(--verify);
+}
+.public-site[data-design='v2'] .v2-code-copy[hidden] {
+  display: none;
+}

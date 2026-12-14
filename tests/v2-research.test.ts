@@ -79,3 +79,18 @@ describe('ResearchDetailV2', () => {
     expect(formatDate('not a date')).toBe('');
   });
 });
+
+describe('Research code blocks', () => {
+  it('wraps fenced code with a copy button that starts hidden', () => {
+    const html = renderToStaticMarkup(
+      h(ResearchDetailV2, {
+        breadcrumbs: null,
+        record: record('c', 'Code sample', { content: 'Intro\n\n```\nGET /api/orders/2\n```\n' }),
+        relatedServices: [],
+      })
+    );
+    expect(html).toContain('class="v2-code-block"');
+    expect(html).toMatch(/<button type="button" class="v2-code-copy" hidden="">/);
+    expect(html).toContain('Copy<span class="sr-only"> code</span>');
+  });
+});

@@ -221,7 +221,7 @@ export function ResearchDetailV2({
         )}
         {has(d.content) && (
           <div className="v2-prose v2-journal-body">
-            <Markdown>{d.content}</Markdown>
+            <Markdown copyableCode>{d.content}</Markdown>
           </div>
         )}
         {references.length > 0 && (
