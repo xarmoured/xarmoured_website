@@ -3,7 +3,7 @@ import { useState, useEffect, useRef } from 'react';
 import { Turnstile } from './turnstile';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { leadSchema, applicationSchema, TARGET_TYPES_V2 } from '@/lib/modules';
+import { leadSchema, applicationSchema, TARGET_TYPES_V2 } from '@/lib/forms';
 import { ArrowRight, CheckCircle2, Upload } from 'lucide-react';
 export function SubmissionForm({
   type,

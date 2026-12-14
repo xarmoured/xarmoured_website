@@ -51,6 +51,8 @@ Inter and Plex Mono are pulled in with CSS `@import` from `@fontsource` inside `
 | Cumulative Layout Shift | ≤ 0.05 |
 | Time to First Byte, cached HTML | ≤ 200 ms |
 | JavaScript, homepage, compressed | ≤ 90 KB (framework included) |
+
+> Measured 14 Dec 2026: React DOM and the Next.js runtime are about 129 KB compressed on their own, so this budget cannot be met as written. See perf-log.md, "JavaScript budget".
 | CSS, public, compressed | ≤ 25 KB |
 | Fonts | 3 Fira weights + 1 Plex weight, latin, WOFF2, ≤ 100 KB total |
 | Requests before first paint | HTML, 1 CSS, 2 preloaded fonts |
