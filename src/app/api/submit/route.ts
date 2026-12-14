@@ -43,7 +43,9 @@ export async function POST(req: Request) {
       )
         throw new Error('Security check failed. Please try again.');
     }
-    const raw = Object.fromEntries(form);
+    const raw: Record<string, unknown> = Object.fromEntries(form);
+    // Checkboxes send one entry per ticked box; Object.fromEntries would keep only the last.
+    if (module === 'leads') raw.target_type = form.getAll('target_type').map(String);
     const parsed = (module === 'applications' ? applicationSchema : leadSchema).safeParse(raw);
     if (!parsed.success)
       return NextResponse.json(
@@ -98,7 +100,7 @@ export async function POST(req: Request) {
     const row = {
       id,
       module,
-      title: module === 'leads' ? data.company : data.name,
+      title: module === 'leads' ? data.company || data.name : data.name,
       slug: id,
       status: 'new',
       data,

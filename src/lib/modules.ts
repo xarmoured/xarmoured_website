@@ -726,15 +726,42 @@ export function recordSchema(module: string) {
         });
     });
 }
+/** Target types a lead may name: v2's checkboxes first, then v1's select values. */
+export const TARGET_TYPES_V2 = ['Web app', 'API', 'Android', 'Retest'] as const;
+export const TARGET_TYPES = [
+  ...TARGET_TYPES_V2,
+  'Web',
+  'Mobile',
+  'Cloud',
+  'Network',
+  'Code',
+  'Multiple',
+  'Unsure',
+] as const;
 export const leadSchema = z.object({
   name: z.string().trim().min(2).max(120),
   email: z.email(),
-  company: z.string().trim().min(2).max(180),
+  // Optional (docs/v2/06-ux-accessibility.md): an individual or a team without a company can ask.
+  company: z.preprocess(
+    (v) => (typeof v === 'string' && v.trim() === '' ? undefined : v),
+    z.string().trim().min(2).max(180).optional()
+  ),
   services: z.string().trim().min(2).max(500),
   role: z.string().max(120).optional(),
-  target_type: z
-    .enum(['', 'Web', 'API', 'Mobile', 'Cloud', 'Network', 'Code', 'Multiple', 'Unsure'])
-    .optional(),
+  // v2 asks with checkboxes, so this arrives as a list; v1's select sends one value. Both are stored
+  // as one comma-separated string, so the lead record and the admin field are unchanged.
+  target_type: z.preprocess(
+    (v) =>
+      Array.isArray(v) ? v.filter(Boolean).join(', ') : v === false || v == null ? undefined : v,
+    z
+      .string()
+      .max(200)
+      .refine(
+        (v) => !v || v.split(', ').every((x) => (TARGET_TYPES as readonly string[]).includes(x)),
+        'Choose from the listed targets.'
+      )
+      .optional()
+  ),
   authenticated: z.enum(['', 'Yes', 'No', 'Unsure']).optional(),
   environment_type: z.enum(['', 'Production', 'Staging', 'Both', 'Unsure']).optional(),
   retest: z.enum(['', 'Yes', 'No', 'Discuss during scoping']).optional(),

@@ -3,7 +3,7 @@ import { useState, useEffect, useRef } from 'react';
 import { Turnstile } from './turnstile';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { leadSchema, applicationSchema } from '@/lib/modules';
+import { leadSchema, applicationSchema, TARGET_TYPES_V2 } from '@/lib/modules';
 import { ArrowRight, CheckCircle2, Upload } from 'lucide-react';
 export function SubmissionForm({
   type,
@@ -22,7 +22,8 @@ export function SubmissionForm({
   services?: string[];
   defaultService?: string;
   nonce?: string;
-  /** Presentation only (docs/v2/02-components.md): v2 changes labels and styling, never validation. */
+  /** Presentation (docs/v2/02-components.md): v2 changes labels and styling. Validation is shared;
+   * v2 asks for the target with checkboxes, which the shared schema also accepts. */
   design?: 'v1' | 'v2';
 }) {
   const v2 = design === 'v2';
@@ -30,7 +31,6 @@ export function SubmissionForm({
   const v2Messages: Record<string, string> = {
     name: 'Enter your name.',
     email: 'Enter a work email address, like name@company.com.',
-    company: 'Enter your company or organisation name.',
     services: 'Choose what you would like tested or discussed.',
   };
   const [result, setResult] = useState<any>(null);
@@ -209,7 +209,7 @@ export function SubmissionForm({
         {input('email', 'Work email', 'email', true)}
         {type === 'assessment' ? (
           <>
-            {input('company', 'Company', 'text', true)}
+            {input('company', v2 ? 'Company (optional)' : 'Company')}
             {input('role', 'Your role')}
             {input('website', 'Website', 'url')}
           </>
@@ -247,17 +247,29 @@ export function SubmissionForm({
           </label>
           <div className="form-grid">
             {input('timeline', 'Preferred timeline')}
-            <label>
-              Target type
-              <select {...register('target_type')}>
-                <option value="">Select…</option>
-                {['Web', 'API', 'Mobile', 'Cloud', 'Network', 'Code', 'Multiple', 'Unsure'].map(
-                  (x) => (
-                    <option key={x}>{x}</option>
-                  )
-                )}
-              </select>
-            </label>
+            {v2 ? (
+              <fieldset className="v2-check-group">
+                <legend>What should we test?</legend>
+                {TARGET_TYPES_V2.map((x) => (
+                  <label key={x} className="v2-check">
+                    <input type="checkbox" value={x} {...register('target_type')} />
+                    {x}
+                  </label>
+                ))}
+              </fieldset>
+            ) : (
+              <label>
+                Target type
+                <select {...register('target_type')}>
+                  <option value="">Select…</option>
+                  {['Web', 'API', 'Mobile', 'Cloud', 'Network', 'Code', 'Multiple', 'Unsure'].map(
+                    (x) => (
+                      <option key={x}>{x}</option>
+                    )
+                  )}
+                </select>
+              </label>
+            )}
           </div>
           <details className="xa-scope-details">
             <summary>

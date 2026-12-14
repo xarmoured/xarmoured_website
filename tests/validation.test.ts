@@ -67,6 +67,24 @@ describe('Publication and validation', () => {
       }).success
     ).toBe(false);
   });
+  it('accepts a lead without a company and with several targets', () => {
+    const base = { name: 'Ada Lovelace', email: 'ada@example.com', services: 'API testing' };
+    const empty = leadSchema.safeParse({ ...base, company: '', target_type: [] });
+    expect(empty.success).toBe(true);
+    expect(empty.data?.company).toBeUndefined();
+    expect(empty.data?.target_type).toBe('');
+    expect(leadSchema.safeParse({ ...base, company: 'A' }).success).toBe(false);
+    const many = leadSchema.safeParse({ ...base, target_type: ['Web app', 'API', 'Retest'] });
+    expect(many.data?.target_type).toBe('Web app, API, Retest');
+    // v1's select still sends one value, and react-hook-form sends false for an unticked lone box.
+    expect(leadSchema.safeParse({ ...base, target_type: 'Mobile' }).data?.target_type).toBe(
+      'Mobile'
+    );
+    expect(leadSchema.safeParse({ ...base, target_type: false }).success).toBe(true);
+    expect(leadSchema.safeParse({ ...base, target_type: ['Web app', 'Mainframe'] }).success).toBe(
+      false
+    );
+  });
   it('creates clean slugs and rejects invalid job states', () => {
     expect(slugify('API / Security & Research')).toBe('api-security-research');
     expect(
