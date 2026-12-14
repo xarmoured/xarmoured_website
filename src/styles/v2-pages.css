@@ -2044,3 +2044,61 @@
   font-size: 1.25rem;
   font-weight: 600;
 }
+
+/* Research code blocks: copy button in the block's top-right corner (code-copy.tsx). */
+.public-site[data-design='v2'] .v2-code-block {
+  position: relative;
+}
+.public-site[data-design='v2'] .v2-code-block pre {
+  padding-right: calc(var(--space-4) + 5.5rem);
+}
+.public-site[data-design='v2'] .v2-code-copy {
+  position: absolute;
+  top: var(--space-2);
+  right: var(--space-2);
+  min-width: 24px;
+  min-height: 24px;
+  padding: 2px var(--space-2);
+  border: 1px solid var(--control);
+  background: var(--surface);
+  color: var(--ink);
+  font: 400 var(--text-small) / 1.4 var(--font-sans);
+  cursor: pointer;
+}
+.public-site[data-design='v2'] .v2-code-copy:hover {
+  border-color: var(--verify);
+}
+.public-site[data-design='v2'] .v2-code-copy[hidden] {
+  display: none;
+}
+
+/* Assessment: the target choice as checkboxes (06-ux-accessibility). */
+.public-site[data-design='v2'] .v2-page .public-form .v2-check-group {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-5);
+}
+.public-site[data-design='v2'] .v2-page .public-form .v2-check-group legend {
+  margin-bottom: var(--space-2);
+  padding: 0;
+  color: var(--ink);
+  font-size: var(--text-small);
+  font-weight: 600;
+}
+.public-site[data-design='v2'] .v2-page .public-form label.v2-check {
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 24px;
+  font-weight: 400;
+  font-size: var(--text-body);
+  cursor: pointer;
+}
+.public-site[data-design='v2'] .v2-page .public-form label.v2-check > input {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  min-height: 0;
+  padding: 0;
+  accent-color: var(--signal);
+}

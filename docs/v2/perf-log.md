@@ -91,3 +91,17 @@ A side finding: with preloads (Linux behaviour) v2's first contentful paint is m
 
 Same method (Linux-like builds, five runs, median), `swap` against `optional`, both with the 400/800 preloads: LCP `/` 2.89 → 2.89 s, `/services` 2.81 → 2.79 s, `/research` 2.76 → 2.82 s, `/assessment` 3.09 → 3.16 s. No difference, so it was not kept. With the fonts preloaded they arrive before the first paint under this throttling, and the remaining LCP time is render delay from page work on the throttled CPU, not the font swap. Further LCP work belongs with the JavaScript budget (framework and island code), not the fonts.
 
+
+## JavaScript budget: where the 148 KB goes (14 Dec 2026)
+
+Local `next build` (Webpack, flag on) + `next start`, script chunks each page loads, gzip -9. The 39 KB `polyfills` chunk is `noModule`, so modern browsers skip it and it is left out.
+
+| Chunk | gzip | What it is |
+|---|---|---|
+| `3794-…` | 65.7 KB | Next.js App Router runtime |
+| `4bd1b696-…` | 63.1 KB | React DOM |
+| layout, page, shared islands, webpack runtime | about 19 KB | Site code: header and menu islands, theme, tracker, hero controller |
+
+Content pages (`/`, `/services`, `/careers`) load 147.8 KB. React and the Next.js runtime alone are about 129 KB, so the 90 KB homepage budget in 05, which includes the framework, cannot be met with React 19 and the App Router whatever the site code does; the site's own share is about 13 % of the total. The budget should either be restated as a site-code budget (for example ≤ 25 KB beyond the framework, which the site meets) or be accepted as missed, with the reason recorded here.
+
+`/assessment` loads 194.9 KB: the content-page set plus Zod (28 KB) and react-hook-form (12 KB) for client-side validation. One avoidable cost was fixed: the form imported `leadSchema` from `src/lib/modules.ts`, so a 7.0 KB chunk with the whole admin module and role configuration shipped to the assessment and job pages. The form schemas now live in `src/lib/forms.ts` (re-exported from `modules.ts`), and that chunk loads only in the admin. Next candidates, not done: Zod's smaller `zod/mini` build for the client, or native constraint validation with the Zod check kept on the server only. Both change how errors appear, so they need a decision first.

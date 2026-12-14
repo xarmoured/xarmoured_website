@@ -1,5 +1,6 @@
 import { Children, isValidElement, type ReactNode } from 'react';
 import ReactMarkdown from 'react-markdown';
+import { CodeCopy } from '@/components/v2/code-copy';
 import { safeUrl, slugify } from '@/lib/modules';
 function plain(node: ReactNode): string {
   return Children.toArray(node)
@@ -37,7 +38,14 @@ function syntax(source: string) {
       </span>
     ));
 }
-export function Markdown({ children }: { children: string }) {
+export function Markdown({
+  children,
+  copyableCode = false,
+}: {
+  children: string;
+  /** v2 research: wrap each code block with a copy button island. */
+  copyableCode?: boolean;
+}) {
   const used = new Map<string, number>();
   const heading = (level: 2 | 3 | 4) =>
     function Heading({ children }: { children?: ReactNode }) {
@@ -76,6 +84,14 @@ export function Markdown({ children }: { children: string }) {
             typeof src === 'string' && safeUrl(src) ? (
               <img src={src} alt={alt || ''} loading="lazy" />
             ) : null,
+          ...(copyableCode && {
+            pre: ({ children }) => (
+              <div className="v2-code-block">
+                <pre>{children}</pre>
+                <CodeCopy />
+              </div>
+            ),
+          }),
           code: ({ children, className }) => (
             <code className={className}>
               {className || plain(children).includes('\n') ? syntax(plain(children)) : children}

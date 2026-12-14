@@ -1,4 +1,8 @@
 import { z } from 'zod';
+import { safeUrl } from './forms';
+// Public form schemas live in ./forms so client forms do not bundle this file (module and role
+// configuration). Re-exported here for existing imports.
+export { safeUrl, leadSchema, applicationSchema, TARGET_TYPES, TARGET_TYPES_V2 } from './forms';
 export type Role = 'owner' | 'admin' | 'editor' | 'recruiter' | 'viewer';
 export type RecordData = {
   id: string;
@@ -586,15 +590,6 @@ export function can(role: Role, permission: string) {
     (role === 'recruiter' && ['jobs', 'applications'].includes(resource))
   );
 }
-export function safeUrl(value: string, internal = true) {
-  if (internal && /^\/(?!\/)[^\\\s]*$/.test(value)) return true;
-  try {
-    const u = new URL(value);
-    return ['https:', 'http:'].includes(u.protocol) && !u.username && !u.password;
-  } catch {
-    return false;
-  }
-}
 export const slugify = (s: string) =>
   s
     .toLowerCase()
@@ -726,47 +721,3 @@ export function recordSchema(module: string) {
         });
     });
 }
-export const leadSchema = z.object({
-  name: z.string().trim().min(2).max(120),
-  email: z.email(),
-  company: z.string().trim().min(2).max(180),
-  services: z.string().trim().min(2).max(500),
-  role: z.string().max(120).optional(),
-  target_type: z
-    .enum(['', 'Web', 'API', 'Mobile', 'Cloud', 'Network', 'Code', 'Multiple', 'Unsure'])
-    .optional(),
-  authenticated: z.enum(['', 'Yes', 'No', 'Unsure']).optional(),
-  environment_type: z.enum(['', 'Production', 'Staging', 'Both', 'Unsure']).optional(),
-  retest: z.enum(['', 'Yes', 'No', 'Discuss during scoping']).optional(),
-  website: z
-    .string()
-    .max(500)
-    .refine((v) => !v || safeUrl(v, false), 'Use an absolute web URL.')
-    .optional(),
-  environment: z.string().max(3000).optional(),
-  timeline: z.string().max(200).optional(),
-  compliance: z.string().max(500).optional(),
-  application_count: z.preprocess(
-    (v) => (v === '' ? undefined : v),
-    z.coerce.number().int().min(1).max(10000).optional()
-  ),
-  roles: z.string().max(1000).optional(),
-  message: z.string().max(5000).optional(),
-});
-export const applicationSchema = z
-  .object({
-    name: z.string().trim().min(2).max(120),
-    email: z.email(),
-    phone: z.string().max(60).optional(),
-    job_id: z.string().max(100),
-    linkedin: z.string().max(500).optional(),
-    github: z.string().max(500).optional(),
-    portfolio: z.string().max(500).optional(),
-    experience: z.string().max(200).optional(),
-    introduction: z.string().trim().min(20).max(6000),
-    why: z.string().max(4000).optional(),
-    research: z.string().max(4000).optional(),
-  })
-  .refine((v) => [v.linkedin, v.github, v.portfolio].every((x) => !x || safeUrl(x, false)), {
-    message: 'Profile links must use https or http.',
-  });
