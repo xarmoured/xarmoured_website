@@ -74,7 +74,7 @@ export async function generateMetadata({
     security: 'Responsible disclosure',
     'sample-report': 'Sample report',
     'case-studies': 'Case studies',
-    protocol: 'Protocol (in development)',
+    protocol: 'Protocol',
     partners: 'Partners and collaboration',
     industries: 'Solutions',
     faq: 'Penetration testing FAQs',
@@ -82,7 +82,7 @@ export async function generateMetadata({
   const fallbackDescriptions: Record<string, string> = {
     faq: 'Answers about scope, manual testing, reports, production safeguards and retesting.',
     protocol:
-      'Protocol is the security engineering platform being developed by Xarmoured to connect offensive assessments, defensive validation and security intelligence. In development; not generally available.',
+      'Protocol is Xarmoured’s security engineering platform connecting offensive assessments, defensive validation and security intelligence on one provable record. Available now.',
     industries:
       'Who Xarmoured works with and the services delivered today: web application, API and Android security testing and retesting for SaaS teams, startups, enterprises and security providers.',
     partners:
@@ -1038,8 +1038,8 @@ export default async function PublicPage({
             <span className="eyebrow">WHERE WE’RE HEADING</span>
             <h2>Beyond offensive testing.</h2>
             <p>
-              The four services above are what Xarmoured delivers today. Defensive engineering and
-              Protocol are being built on the same evidence and are not available as services.
+              The four services above are what Xarmoured delivers today, and Protocol, our platform,
+              is available now. Defensive engineering services are being built on the same evidence.
             </p>
             <DirectionList />
           </section>
