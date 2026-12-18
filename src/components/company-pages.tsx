@@ -25,9 +25,9 @@ export function ProtocolPage({ extra }: { extra?: string }) {
         <div className="xa-notice" role="note">
           <MaturityTag maturity="development" />
           <span>
-            Protocol is under active development. No Protocol capability is available today. It has
-            no public release, pricing or launch date, and Xarmoured is not accepting users,
-            early-access requests or integrations.
+            Protocol is built and used inside Xarmoured, but it is not available to other teams yet.
+            It has no public release, pricing or launch date, and Xarmoured is not accepting users
+            or early-access requests.
           </span>
         </div>
         <div className="button-row">
@@ -100,10 +100,10 @@ export function ProtocolPage({ extra }: { extra?: string }) {
         <span className="eyebrow">05 / THE LONGER-TERM LOOP</span>
         <h2>Connecting offensive testing with defensive validation.</h2>
         <p>
-          The longer ambition is to carry the same evidence trail across the boundary between attack
-          and defense. Intelligence informs the attack. Attack validates the defense. Defense
-          identifies gaps. Validation measures improvement. This is a long-term direction, not a
-          feature: none of this loop is built or available today.
+          The same evidence trail carries across the boundary between attack and defense.
+          Intelligence informs the attack. Attack validates the defense. Defense identifies gaps.
+          Validation measures improvement. The loop is built in Protocol and used internally; it is
+          not yet available to other teams.
         </p>
         <ValidationLoop />
         <ul className="xa-questions">
@@ -148,14 +148,18 @@ export function ProtocolPage({ extra }: { extra?: string }) {
         <h2>Clear about its limits.</h2>
         <ul className="xa-questions">
           <li>
-            Not a SIEM or an EDR. The intent is to work with existing tools, not replace them.
+            Not a SIEM or an EDR. It records and validates detections; it works with those tools,
+            never replacing them.
           </li>
-          <li>Not a vulnerability scanner.</li>
-          <li>Not a managed service or a monitoring operation.</li>
-          <li>Not available, with no public pricing, release or early-access program.</li>
+          <li>Not a vulnerability scanner. People test; Protocol keeps the record.</li>
           <li>
-            Not accepting users, and not ready for integrations: no APIs or integrations are
-            published.
+            Not an AI that decides. AI only drafts from a finding’s own records, cites its sources,
+            and a person approves.
+          </li>
+          <li>Not a managed service or a monitoring operation.</li>
+          <li>
+            Not publicly available yet, with no public pricing, release date or early-access
+            program.
           </li>
         </ul>
       </section>

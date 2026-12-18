@@ -1399,9 +1399,31 @@
 }
 .public-site[data-design='v2'] .v2-loop ol li {
   padding: var(--space-2) var(--space-4);
-  border: 1px dashed var(--control);
+  border: 1px solid var(--control);
   color: var(--ink);
   font-weight: 600;
+}
+/* Protocol: what is built today, four groups. */
+.public-site[data-design='v2'] .v2-built {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: var(--space-6) var(--space-7);
+  border-top: 1px solid var(--rule);
+  padding-top: var(--space-5);
+}
+.public-site[data-design='v2'] .v2-built h3 {
+  margin: 0 0 var(--space-3);
+  color: var(--ink);
+  font-size: var(--text-ui);
+  font-weight: 600;
+}
+.public-site[data-design='v2'] .v2-built ul {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  padding-left: 1.1em;
+  color: var(--ink-2);
+  line-height: 1.5;
 }
 .public-site[data-design='v2'] :is(.v2-questions, .v2-not-list) {
   display: grid;
@@ -1704,6 +1726,36 @@
 }
 .public-site[data-design='v2'] .v2-services-panel a:hover {
   color: var(--signal-text);
+}
+/* Products panel: one entry per product, name + status over a one-line summary. */
+.public-site[data-design='v2'] .v2-products-panel {
+  grid-template-columns: minmax(0, 1fr);
+}
+.public-site[data-design='v2'] .v2-products-panel ul {
+  grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+}
+.public-site[data-design='v2'] .v2-products-panel a {
+  padding-block: var(--space-3);
+}
+.public-site[data-design='v2'] .v2-product-link {
+  display: grid;
+  gap: var(--space-1);
+}
+.public-site[data-design='v2'] .v2-product-name {
+  display: flex;
+  gap: var(--space-2);
+  align-items: baseline;
+  font-weight: 600;
+}
+.public-site[data-design='v2'] .v2-product-status {
+  color: var(--ink-2);
+  font-size: var(--text-meta);
+  font-weight: 500;
+}
+.public-site[data-design='v2'] .v2-product-summary {
+  color: var(--ink-2);
+  font-size: var(--text-small);
+  line-height: 1.45;
 }
 
 /* Mobile menu: the v1 <dialog>, restyled. */
@@ -2101,4 +2153,31 @@
   min-height: 0;
   padding: 0;
   accent-color: var(--signal);
+}
+
+/* Footer social profiles as icon buttons (components/social-links.tsx). */
+.public-site[data-design='v2'] .v2-social-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.public-site[data-design='v2'] .v2-social-links a {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border: 1px solid var(--rule);
+  border-radius: 999px;
+  color: var(--ink-2);
+  transition:
+    color var(--duration-fast),
+    border-color var(--duration-fast);
+}
+.public-site[data-design='v2'] .v2-social-links a:hover,
+.public-site[data-design='v2'] .v2-social-links a:focus-visible {
+  border-color: var(--signal);
+  color: var(--signal-text);
 }
