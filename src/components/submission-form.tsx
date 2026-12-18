@@ -235,7 +235,7 @@ export function SubmissionForm({
                 ...services,
                 'Retest an existing finding',
                 'Discuss scope',
-                'Discuss Protocol',
+                'Get access to Protocol',
                 'Partnership or research collaboration',
               ].map((s) => (
                 <option key={s}>{s}</option>
