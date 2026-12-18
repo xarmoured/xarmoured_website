@@ -17,7 +17,7 @@ const row = (
 export const initialSettings = row('site', 'Website settings', 'site', 'published', {
   company: 'Xarmoured',
   description:
-    'Independent cybersecurity engineering: offensive security today, defensive engineering and the Protocol platform in development.',
+    'Independent cybersecurity engineering: offensive security and the Protocol platform today, defensive engineering in development.',
   sales_email: 'contact@xarmoured.com',
   assessment_enabled: true,
   careers_enabled: true,

@@ -15,6 +15,5 @@ export const products: Product[] = [
     href: '/protocol',
     summary:
       'Security engineering platform connecting offensive assessments, defensive validation and intelligence.',
-    status: 'In development',
   },
 ];

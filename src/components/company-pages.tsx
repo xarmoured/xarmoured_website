@@ -15,23 +15,21 @@ export function ProtocolPage({ extra }: { extra?: string }) {
   return (
     <div className="wrap section xa-protocol">
       <div className="page-intro">
-        <span className="eyebrow">PROTOCOL · IN DEVELOPMENT</span>
+        <span className="eyebrow">PROTOCOL · AVAILABLE NOW</span>
         <h1>From finding vulnerabilities to proving security improvements.</h1>
         <p>
-          Protocol is the security engineering platform being developed by Xarmoured to connect
-          offensive assessments, adversary simulation, defensive validation and security
-          intelligence.
+          Protocol is Xarmoured’s security engineering platform, connecting offensive assessments,
+          defensive validation and security intelligence on one provable record.
         </p>
         <div className="xa-notice" role="note">
-          <MaturityTag maturity="development" />
+          <MaturityTag maturity="available" />
           <span>
-            Protocol is built and used inside Xarmoured, but it is not available to other teams yet.
-            It has no public release, pricing or launch date, and Xarmoured is not accepting users
-            or early-access requests.
+            Protocol is available now. Access is set up with each team: tell us about yours and we
+            will get you started.
           </span>
         </div>
         <div className="button-row">
-          <ButtonLink href="/assessment?topic=protocol">Discuss Protocol</ButtonLink>
+          <ButtonLink href="/assessment?topic=protocol">Get access to Protocol</ButtonLink>
           <Link className="text-link" href="/methodology">
             See how we work today <ArrowUpRight size={17} aria-hidden="true" />
           </Link>
@@ -102,8 +100,7 @@ export function ProtocolPage({ extra }: { extra?: string }) {
         <p>
           The same evidence trail carries across the boundary between attack and defense.
           Intelligence informs the attack. Attack validates the defense. Defense identifies gaps.
-          Validation measures improvement. The loop is built in Protocol and used internally; it is
-          not yet available to other teams.
+          Validation measures improvement. The whole loop is available in Protocol today.
         </p>
         <ValidationLoop />
         <ul className="xa-questions">
@@ -157,10 +154,6 @@ export function ProtocolPage({ extra }: { extra?: string }) {
             and a person approves.
           </li>
           <li>Not a managed service or a monitoring operation.</li>
-          <li>
-            Not publicly available yet, with no public pricing, release date or early-access
-            program.
-          </li>
         </ul>
       </section>
 
@@ -168,13 +161,12 @@ export function ProtocolPage({ extra }: { extra?: string }) {
         <span className="eyebrow">08 / WHO IT IS FOR</span>
         <h2>Teams that need a durable record of security work.</h2>
         <p>
-          Over time: penetration testing teams and consultancies, product security teams, and
-          security providers that want evidence and validation to outlast a single report. If this
-          is a problem you work on, we would like to talk about it. This is a conversation, not a
-          sign-up. We are not offering early access or taking pre-orders.
+          Penetration testing teams and consultancies, product security teams, and security
+          providers that want evidence and validation to outlast a single report. Tell us about your
+          team and we will set up access.
         </p>
         <div className="button-row">
-          <ButtonLink href="/assessment?topic=protocol">Discuss Protocol</ButtonLink>
+          <ButtonLink href="/assessment?topic=protocol">Get access to Protocol</ButtonLink>
         </div>
       </section>
       {extra && <Markdown>{extra}</Markdown>}
@@ -303,7 +295,7 @@ export const audiences: {
     delivers: [
       'Assessment collaboration',
       'Research collaboration',
-      'Protocol discussions (in development)',
+      'Protocol access for your team',
     ],
     href: '/partners',
     cta: 'Collaboration options',
