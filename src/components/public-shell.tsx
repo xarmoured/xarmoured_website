@@ -13,6 +13,8 @@ import {
   ThemeControl,
 } from './public-shell-islands';
 import type { RecordData } from '@/lib/modules';
+import { SocialLinks } from './social-links';
+import { products } from '@/lib/products';
 export function PublicHeader({
   links,
   settings,
@@ -32,7 +34,7 @@ export function PublicHeader({
       ? custom.map((r) => ({ label: r.title, href: r.data.destination as string }))
       : [
           { label: 'Solutions', href: '/industries' },
-          { label: 'Protocol', href: '/protocol' },
+          { label: 'Products', href: '#products' },
           ...(settings.research_enabled !== false
             ? [{ label: 'Research', href: '/research' }]
             : []),
@@ -40,7 +42,27 @@ export function PublicHeader({
           { label: 'Partners', href: '/partners' },
           { label: 'Company', href: '/about' },
         ]
-  ).filter((n) => n.href !== '/services');
+  )
+    .filter((n) => n.href !== '/services')
+    .map((n) =>
+      n.href === '#products'
+        ? {
+            ...n,
+            panel: (
+              <div className="xa-mega-group">
+                <span className="eyebrow">PRODUCTS</span>
+                {products.map((p) => (
+                  <Link key={p.href} href={p.href}>
+                    {p.name}
+                    {p.status ? ` (${p.status.toLowerCase()})` : ''}
+                    <ArrowUpRight size={14} aria-hidden="true" />
+                  </Link>
+                ))}
+              </div>
+            ),
+          }
+        : n
+    );
   const groups = [...new Set(services.map((s) => s.data.category || 'Offensive Security'))].sort(
     (a, b) =>
       Number(categories.find((c) => c.title === a)?.data.order || 0) -
@@ -117,12 +139,26 @@ export function PublicHeader({
               <Link href="/services">All services →</Link>
               {serviceLinks}
             </details>
-            {nav.map((n) => (
-              <Link href={n.href} key={n.href}>
-                {n.label}
-                <ArrowUpRight size={18} aria-hidden="true" />
-              </Link>
-            ))}
+            {nav.some((n) => 'panel' in n) && (
+              <details>
+                <summary>
+                  Products <ChevronDown size={18} aria-hidden="true" />
+                </summary>
+                {products.map((p) => (
+                  <Link key={p.href} href={p.href}>
+                    {p.name}
+                  </Link>
+                ))}
+              </details>
+            )}
+            {nav
+              .filter((n) => !('panel' in n))
+              .map((n) => (
+                <Link href={n.href} key={n.href}>
+                  {n.label}
+                  <ArrowUpRight size={18} aria-hidden="true" />
+                </Link>
+              ))}
             <Link href="/contact">Contact</Link>
           </nav>
           <Link className="button" href="/assessment">
@@ -195,14 +231,7 @@ export function PublicFooter({
         )}
         <Link href="/security">Responsible disclosure</Link>
         <a href="/.well-known/security.txt">Security.txt</a>
-        {['linkedin', 'github', 'twitter', 'youtube'].map(
-          (k) =>
-            settings[k] && (
-              <a href={settings[k]} key={k} rel="noopener noreferrer">
-                {k === 'twitter' ? 'X / Twitter' : k}
-              </a>
-            )
-        )}
+        <SocialLinks settings={settings} />
       </div>
       <div className="footer-bottom">
         <span>

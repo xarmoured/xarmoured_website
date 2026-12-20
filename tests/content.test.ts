@@ -94,13 +94,9 @@ describe('security.txt configuration', () => {
 });
 
 describe('capability registry and research attribution', () => {
-  it('labels every Protocol component conservatively until the repo is inspected', async () => {
+  it('labels every Protocol component as available (repo v1.167 inspected)', async () => {
     const { protocolComponents } = await import('../src/lib/capabilities');
-    expect(protocolComponents.every((c) => c.maturity !== 'available')).toBe(true);
-    expect(protocolComponents.find((c) => c.name === 'Protocol Defend')?.maturity).toBe('planned');
-    expect(protocolComponents.find((c) => c.name === 'Protocol Intelligence')?.maturity).toBe(
-      'planned'
-    );
+    expect(protocolComponents.every((c) => c.maturity === 'available')).toBe(true);
   });
   it('shows research attribution only when explicitly verified and named', async () => {
     const { researchAttribution } = await import('../src/lib/capabilities');

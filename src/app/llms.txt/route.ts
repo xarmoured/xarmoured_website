@@ -4,7 +4,7 @@ import { buildLlmsTxt, isCanonicalElsewhere, type LlmsEntry } from '@/lib/canoni
 export const dynamic = 'force-dynamic';
 
 const DEFAULT_DESCRIPTION =
-  'Xarmoured is an independent, founder-led cybersecurity engineering company based in India and working remotely. Its available services are manual-first penetration testing for web applications, APIs and Android applications, with evidence-led reporting, remediation guidance and retesting. Defensive engineering and a proprietary platform, Protocol, are in development and are not available as services or products.';
+  'Xarmoured is an independent, founder-led cybersecurity engineering company based in India and working remotely. Its available services are manual-first penetration testing for web applications, APIs and Android applications, with evidence-led reporting, remediation guidance and retesting. Its security engineering platform, Protocol, is available: it connects offensive assessments, defensive validation and security intelligence on one evidence record, from finding to verified fix. Defensive engineering services are in development.';
 
 /** CMS page slugs that are rendered by code routes or are legal pages, not listed here. */
 const SKIP_PAGES = new Set([
@@ -46,7 +46,8 @@ export async function GET() {
     {
       title: 'Protocol',
       path: '/protocol',
-      summary: 'the security engineering platform under development (not generally available)',
+      summary:
+        'the security engineering platform: evidence, findings, retests and detection validation on one record (available now)',
     },
     {
       title: 'Partners and collaboration',

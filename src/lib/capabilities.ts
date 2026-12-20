@@ -3,8 +3,8 @@
  *
  * Every maturity label shown on the public site comes from here so pages cannot
  * drift apart. A capability may only be marked 'available' when it is genuinely
- * delivered today. Protocol items stay 'development' or 'planned' until the
- * Protocol repository itself has been inspected and the feature verified.
+ * delivered today. Protocol was checked against its repository (v1.167) and is
+ * available as of December 2026.
  */
 export type Maturity = 'available' | 'development' | 'planned';
 
@@ -60,7 +60,7 @@ export const direction: { title: string; text: string; maturity: Maturity; href?
   {
     title: 'Protocol',
     text: 'Our security engineering platform for evidence, findings lifecycle and retest verification.',
-    maturity: 'development',
+    maturity: 'available',
     href: '/protocol',
   },
   {
@@ -70,7 +70,10 @@ export const direction: { title: string; text: string; maturity: Maturity; href?
   },
 ];
 
-/** Protocol's four components. Statuses are deliberately conservative. */
+/**
+ * Protocol's four components. Checked against the Protocol repository (v1.167, Dec 2026): all
+ * four are built and available to customers.
+ */
 export const protocolComponents: {
   name: string;
   role: string;
@@ -80,32 +83,72 @@ export const protocolComponents: {
   {
     name: 'Protocol Core',
     role: 'The shared foundation',
-    text: 'Being designed to provide organization and tenant boundaries, role-based access, shared assets, evidence storage, audit logs, APIs, integrations and notifications. None of these is offered to external users.',
-    maturity: 'development',
+    text: 'Organizations and tenant boundaries, role-based access, two-factor sign-in, shared assets, evidence storage with SHA-256 fingerprints, audit logs, notifications, GitHub and Jira ticketing, and a read-only API with scoped keys.',
+    maturity: 'available',
   },
   {
     name: 'Protocol Attack',
     role: 'Evidence-led offensive assessment',
-    text: 'Being built around engagement and asset management, findings with CWE and CVSS mapping, evidence, reporting and retesting. Planned for later: controlled attack scenarios and adversary emulation, which are not being built yet.',
-    maturity: 'development',
+    text: 'Engagements, scope and attack surface (OpenAPI, Postman and HAR import), methodology coverage, findings with CWE and CVSS, evidence, attack paths and finding chains, retests and executive, technical and management reports.',
+    maturity: 'available',
   },
   {
     name: 'Protocol Defend',
     role: 'Defensive validation and hunting',
-    text: 'Intended to cover security telemetry, SIEM and EDR integrations, detection rule management, hunt libraries and investigation workflows, mapped to MITRE ATT&CK. Not a SIEM or EDR, and no integrations exist.',
-    maturity: 'planned',
+    text: 'A detection rule library with Sigma import and versioned rules, validations recorded against real attack steps, MITRE ATT&CK coverage, hunts and investigations. It works alongside a SIEM or EDR, never replacing one.',
+    maturity: 'available',
   },
   {
     name: 'Protocol Intelligence',
     role: 'Research and threat context',
-    text: 'Intended to link CVE and advisory intelligence, attack techniques and threat research to attack scenarios and detections. Not started as a product.',
-    maturity: 'planned',
+    text: 'The MITRE ATT&CK catalog, CVE and CISA KEV intelligence linked to findings, and research notes on techniques, vulnerabilities and detection rules.',
+    maturity: 'available',
   },
 ];
 
-/** What each label means on this site. No Protocol capability is currently AVAILABLE NOW. */
+/** What Protocol does today, grouped by the stage of the loop it serves. */
+export const protocolBuilt: { group: string; items: string[] }[] = [
+  {
+    group: 'Assess',
+    items: [
+      'Engagements with scope, team, test plan and status in one place',
+      'Attack surface from OpenAPI, Postman and HAR imports',
+      'Methodology coverage for OWASP WSTG, API Top 10 and MASVS, with visible gaps',
+      'Structured findings with CWE, CVSS v3.1, owners and due dates',
+    ],
+  },
+  {
+    group: 'Prove',
+    items: [
+      'Evidence linked to each finding and fingerprinted with SHA-256',
+      'An evidence lineage on every finding, from capture to retest proof',
+      'Attack paths, finding chains and exposure of critical assets',
+      'Reports for executives, engineers and management, built from the same records',
+    ],
+  },
+  {
+    group: 'Fix and retest',
+    items: [
+      'Remediation plans tracked to the root cause',
+      'Developer and client portals with access kept to what each should see',
+      'GitHub and Jira tickets; a closed ticket queues a retest, never a "verified"',
+      'Retests that record resolved, partially resolved or still open',
+    ],
+  },
+  {
+    group: 'Defend and improve',
+    items: [
+      'Detection rules validated against the attacks that were actually run',
+      'ATT&CK coverage computed from validations, not from rules on paper',
+      'Scheduled revalidation and drift when a fixed issue comes back',
+      'Improvement metrics: verified-fix rate, time to verified fix, regressions',
+    ],
+  },
+];
+
+/** What each label means on this site. */
 export const maturityDefinitions: Record<Maturity, string> = {
-  available: 'Usable today. No part of Protocol is listed here.',
+  available: 'Usable today.',
   development: 'Being built. Not available to use.',
   planned: 'Intended direction. Not yet being built.',
 };
@@ -113,38 +156,37 @@ export const maturityDefinitions: Record<Maturity, string> = {
 /**
  * Protocol's evidence lineage: the spine of the product idea. `maturity` is the step's status as a
  * Protocol capability (not as engagement practice, which every engagement already follows): the
- * first four sit in Protocol Attack, in development; measured improvement belongs to continuous
- * validation, planned.
+ * all five are available in Protocol (the last as its Improvement metrics).
  */
 export const evidenceLifecycle: { step: string; text: string; maturity: Maturity }[] = [
   {
     step: 'Evidence',
     text: 'What was tested, what was observed, and the proof that it happened.',
-    maturity: 'development',
+    maturity: 'available',
   },
   {
     step: 'Finding',
     text: 'A validated issue with scope, severity, impact and reproduction.',
-    maturity: 'development',
+    maturity: 'available',
   },
   {
     step: 'Remediation',
     text: 'The fix, tracked to the underlying cause rather than a closed ticket.',
-    maturity: 'development',
+    maturity: 'available',
   },
   {
     step: 'Retest',
     text: 'The original attack path repeated against the fix.',
-    maturity: 'development',
+    maturity: 'available',
   },
   {
     step: 'Measured improvement',
-    text: 'A recorded result: resolved, partially resolved or still open.',
-    maturity: 'planned',
+    text: 'A recorded result: resolved, partially resolved or still open, rolled up into improvement over time.',
+    maturity: 'available',
   },
 ];
 
-/** The longer-term connected loop. Planned, not implemented. */
+/** The connected loop, available in Protocol. */
 export const validationLoop = ['Intelligence', 'Attack', 'Defend', 'Validate', 'Improve'];
 
 export const validationQuestions = [
@@ -156,7 +198,7 @@ export const validationQuestions = [
 
 /** Enquiry topics added to the existing assessment form. */
 export const enquiryTopics = {
-  protocol: 'Discuss Protocol',
+  protocol: 'Get access to Protocol',
   partnership: 'Partnership or research collaboration',
 } as const;
 

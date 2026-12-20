@@ -17,7 +17,7 @@ const row = (
 export const initialSettings = row('site', 'Website settings', 'site', 'published', {
   company: 'Xarmoured',
   description:
-    'Independent cybersecurity engineering: offensive security, defensive engineering and the Protocol platform.',
+    'Independent cybersecurity engineering: offensive security and the Protocol platform.',
   sales_email: 'contact@xarmoured.com',
   assessment_enabled: true,
   careers_enabled: true,
@@ -31,7 +31,7 @@ export const initialHome = row('home', 'Homepage', 'home', 'published', {
   eyebrow: 'OFFENSIVE SECURITY · DEFENSIVE ENGINEERING · RESEARCH',
   headline: 'Engineering security\nfrom both sides of the attack.',
   summary:
-    'Xarmoured is an independent, founder-led cybersecurity engineering company. We test web applications, APIs and Android apps today, and we are building defensive engineering and our own platform, Protocol, on the same evidence.',
+    'Xarmoured is an independent, founder-led cybersecurity engineering company. We test web applications, APIs and Android apps today, and we build our own platform, Protocol, on the same evidence.',
   primary_label: 'Request an Assessment',
   primary_url: '/assessment',
   secondary_label: 'Explore Protocol',

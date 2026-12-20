@@ -2,7 +2,8 @@
 // interactive parts, so the behaviour the spec says to keep is the same code: the Services panel
 // opens on click or Enter (never on hover) and closes on Escape with focus returned; the mobile
 // menu is a native <dialog> with focus containment. Navigation follows 06-ux-accessibility:
-// Services, Research, Approach, Protocol, Company, and "Request an assessment" as the one action.
+// Services, Research, Approach, Products, Company, and "Request an assessment" as the one action.
+// Products is a dropdown like Services; its entries come from src/lib/products.ts.
 // CMS header links (navigation records with placement "header") override the defaults, as in v1.
 import Link from 'next/link';
 import type { RecordData } from '@/lib/modules';
@@ -11,13 +12,18 @@ import {
   HeaderStateProvider,
   MenuToggle,
   MobileMenu,
+  type NavItem,
 } from '@/components/public-shell-islands';
+import { products } from '@/lib/products';
 import { BrandMark } from './brand-mark';
 import { Button } from './button';
 
 type Fields = Record<string, any>;
 
-export function siteNav(links: RecordData[], settings: Fields) {
+/** Placeholder href of the default Products entry; it is a dropdown, not a page. */
+const PRODUCTS_MENU = '#products';
+
+export function siteNav(links: RecordData[], settings: Fields): NavItem[] {
   const custom = links
     .filter((r) => r.data.placement === 'header')
     .sort((a, b) => (a.data.order || 0) - (b.data.order || 0))
@@ -27,7 +33,7 @@ export function siteNav(links: RecordData[], settings: Fields) {
     : [
         ...(settings.research_enabled !== false ? [{ label: 'Research', href: '/research' }] : []),
         { label: 'Approach', href: '/methodology' },
-        { label: 'Protocol', href: '/protocol' },
+        { label: 'Products', href: PRODUCTS_MENU },
         { label: 'Company', href: '/about' },
       ];
   // Services is the panel button, never a plain link.
@@ -43,12 +49,41 @@ export function SiteHeader({
   settings: Fields;
   services: RecordData[];
 }) {
-  const nav = siteNav(links, settings);
   const serviceLinks = services.map((s) => (
     <li key={s.id}>
       <Link href={`/services/${s.slug}`}>{s.title}</Link>
     </li>
   ));
+  const productLinks = products.map((p) => (
+    <li key={p.href}>
+      <Link href={p.href}>{p.name}</Link>
+    </li>
+  ));
+  const productsPanel = (
+    <div className="v2-wrap v2-services-panel v2-products-panel">
+      <div>
+        <p className="v2-panel-label">Products</p>
+        <ul>
+          {products.map((p) => (
+            <li key={p.href}>
+              <Link href={p.href}>
+                <span className="v2-product-link">
+                  <span className="v2-product-name">
+                    {p.name}
+                    {p.status && <span className="v2-product-status">{p.status}</span>}
+                  </span>
+                  <span className="v2-product-summary">{p.summary}</span>
+                </span>
+              </Link>
+            </li>
+          ))}
+        </ul>
+      </div>
+    </div>
+  );
+  const nav = siteNav(links, settings).map((n) =>
+    n.href === PRODUCTS_MENU ? { ...n, panel: productsPanel } : n
+  );
   const secondary = (
     <>
       <li>
@@ -100,12 +135,20 @@ export function SiteHeader({
                 {secondary}
               </ul>
             </details>
+            {nav.some((n) => n.panel) && (
+              <details>
+                <summary>Products</summary>
+                <ul>{productLinks}</ul>
+              </details>
+            )}
             <ul>
-              {nav.map((n) => (
-                <li key={n.href}>
-                  <Link href={n.href}>{n.label}</Link>
-                </li>
-              ))}
+              {nav
+                .filter((n) => !n.panel)
+                .map((n) => (
+                  <li key={n.href}>
+                    <Link href={n.href}>{n.label}</Link>
+                  </li>
+                ))}
             </ul>
           </nav>
           <Button href="/assessment">Request an assessment</Button>

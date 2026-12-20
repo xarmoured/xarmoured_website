@@ -12,7 +12,7 @@ describe('siteNav', () => {
     expect(siteNav([], {}).map((n) => n.label)).toEqual([
       'Research',
       'Approach',
-      'Protocol',
+      'Products',
       'Company',
     ]);
     expect(siteNav([], { research_enabled: false }).map((n) => n.label)).not.toContain('Research');
@@ -67,6 +67,9 @@ describe('SiteFooter', () => {
     expect(html).not.toContain('href="/research"');
     expect(html).not.toContain('href="/careers"');
     expect(html).toContain('href="https://github.com/example"');
+    // Social links are icons with the network's name as the accessible name, not visible text.
+    expect(html).toMatch(/aria-label="GitHub"[^>]*><svg/);
+    expect(html).not.toContain('>GitHub</a>');
     expect(html).not.toContain('javascript:');
     expect(html).toContain('Status page');
   });

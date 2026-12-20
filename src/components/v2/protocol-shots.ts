@@ -1,4 +1,4 @@
-// Screens of the current Protocol build, captured on its built-in demo tenant (fictional people,
+// Screens of Protocol (v1.170), captured on its built-in demo tenant (fictional people,
 // companies and hosts). Bundled as static imports so they are fingerprinted and cached forever.
 // To refresh them, seed Protocol's demo data and recapture at 1440 x 900, 1.5x.
 import type { StaticImageData } from 'next/image';
@@ -16,7 +16,7 @@ export type ShotImage = {
 };
 
 export const SHOT_CAPTION =
-  'The current Protocol build, running on demo data. Every person and company shown is fictional.';
+  'Protocol, running on demo data. Every person and company shown is fictional.';
 
 export const overviewShot: ShotImage = {
   src: overview,

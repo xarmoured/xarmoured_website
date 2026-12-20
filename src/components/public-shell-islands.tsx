@@ -76,8 +76,9 @@ type HeaderState = {
   ready: boolean;
   menu: boolean;
   setMenu: (open: boolean) => void;
-  mega: boolean;
-  setMega: (open: boolean) => void;
+  /** Which desktop dropdown is open ('services' or a nav item's key), or null. */
+  mega: string | null;
+  setMega: (open: string | null) => void;
 };
 const HeaderContext = createContext<HeaderState | null>(null);
 function useHeader() {
@@ -90,14 +91,14 @@ function useHeader() {
 export function HeaderStateProvider({ children }: { children: ReactNode }) {
   const [ready, setReady] = useState(false);
   const [menu, setMenu] = useState(false);
-  const [mega, setMega] = useState(false);
+  const [mega, setMega] = useState<string | null>(null);
   const path = usePathname();
   const previousPath = useRef(path);
   useEffect(() => setReady(true), []);
   useEffect(() => {
     if (previousPath.current !== path) {
       setMenu(false);
-      setMega(false);
+      setMega(null);
       previousPath.current = path;
     }
   }, [path]);
@@ -115,26 +116,25 @@ function closeOnLink(close: () => void) {
   };
 }
 
-export function DesktopNav({
-  nav,
-  panel,
-}: {
-  nav: { label: string; href: string }[];
-  panel: ReactNode;
-}) {
+/** A header link, or (with `panel`) a dropdown button that opens like the Services panel. */
+export type NavItem = { label: string; href: string; panel?: ReactNode };
+
+export function DesktopNav({ nav, panel }: { nav: NavItem[]; panel: ReactNode }) {
   const { ready, mega, setMega } = useHeader();
   const desktop = useRef<HTMLDivElement>(null);
-  const serviceButton = useRef<HTMLButtonElement>(null);
+  const buttons = useRef<Record<string, HTMLButtonElement | null>>({});
   const path = usePathname();
+  const panels: Record<string, ReactNode> = { services: panel };
+  for (const n of nav) if (n.panel) panels[menuKey(n.label)] = n.panel;
   useEffect(() => {
     if (!mega) return;
     const close = (e: PointerEvent) => {
-      if (!desktop.current?.contains(e.target as Node)) setMega(false);
+      if (!desktop.current?.contains(e.target as Node)) setMega(null);
     };
     const escape = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
-        setMega(false);
-        serviceButton.current?.focus();
+        setMega(null);
+        buttons.current[mega]?.focus();
       }
     };
     document.addEventListener('pointerdown', close);
@@ -144,41 +144,55 @@ export function DesktopNav({
       document.removeEventListener('keydown', escape);
     };
   }, [mega, setMega]);
+  const menuButton = (key: string, label: string) => (
+    <button
+      key={key}
+      ref={(el) => {
+        buttons.current[key] = el;
+      }}
+      disabled={!ready}
+      aria-expanded={mega === key}
+      aria-controls={`xa-${key}-menu`}
+      onClick={() => setMega(mega === key ? null : key)}
+    >
+      {label} <ChevronDown size={13} aria-hidden="true" />
+    </button>
+  );
   return (
     <div
       className="xa-desktop-nav"
       ref={desktop}
       onBlur={(e) => {
-        if (!e.currentTarget.contains(e.relatedTarget as Node)) setMega(false);
+        if (!e.currentTarget.contains(e.relatedTarget as Node)) setMega(null);
       }}
     >
       <nav aria-label="Main navigation">
-        <button
-          ref={serviceButton}
-          disabled={!ready}
-          aria-expanded={mega}
-          aria-controls="xa-services-menu"
-          onClick={() => setMega(!mega)}
-        >
-          Services <ChevronDown size={13} aria-hidden="true" />
-        </button>
-        {nav.map((n) => (
-          <Link key={n.href} aria-current={path === n.href ? 'page' : undefined} href={n.href}>
-            {n.label}
-          </Link>
-        ))}
+        {menuButton('services', 'Services')}
+        {nav.map((n) =>
+          n.panel ? (
+            menuButton(menuKey(n.label), n.label)
+          ) : (
+            <Link key={n.href} aria-current={path === n.href ? 'page' : undefined} href={n.href}>
+              {n.label}
+            </Link>
+          )
+        )}
       </nav>
-      {mega && (
+      {mega && panels[mega] !== undefined && (
         <div
-          id="xa-services-menu"
+          id={`xa-${mega}-menu`}
           className="xa-mega-menu"
-          onClick={closeOnLink(() => setMega(false))}
+          onClick={closeOnLink(() => setMega(null))}
         >
-          {panel}
+          {panels[mega]}
         </div>
       )}
     </div>
   );
+}
+
+function menuKey(label: string) {
+  return label.toLowerCase().replace(/[^a-z0-9]+/g, '-');
 }
 
 export function MenuToggle() {

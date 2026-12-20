@@ -1,16 +1,16 @@
-// v2 Protocol page (docs/v2/03-pages.md, Protocol). Protocol is not for sale, so the first screen
-// leads with its "In development, not yet available" tag, every claim carries a maturity label from
-// src/lib/capabilities.ts, and every screenshot is the real build on labelled demo data. "Discuss Protocol" is a
-// link, not a button: "Request an assessment" is the only name for the primary action.
+// v2 Protocol page (docs/v2/03-pages.md, Protocol). Protocol is available (checked against its
+// repository, v1.167), so the first screen leads with the "Available now" tag; every claim carries a
+// maturity label from src/lib/capabilities.ts, and every screenshot is the real product on labelled demo data.
+// "Get access to Protocol" is a link, not a button: "Request an assessment" is the only name for
+// the primary action.
 import { Markdown } from '@/components/markdown';
 import {
   designGoals,
   evidenceLifecycle,
-  maturityDefinitions,
+  protocolBuilt,
   protocolComponents,
   validationLoop,
   validationQuestions,
-  type Maturity,
 } from '@/lib/capabilities';
 import type { ReactNode } from 'react';
 import { CtaBand } from './cta-band';
@@ -20,8 +20,6 @@ import { SectionHead } from './section-head';
 import { Shot } from './shot';
 import { Tag } from './tag';
 import { TextLink } from './text-link';
-
-const MATURITIES: Maturity[] = ['available', 'development', 'planned'];
 
 const RELATION: [string, string][] = [
   ['Services provide practice.', 'Real assessments show where security work actually breaks down.'],
@@ -37,11 +35,10 @@ const RELATION: [string, string][] = [
 ];
 
 const NOT_PROTOCOL = [
-  'Not a SIEM or an EDR. The intent is to work with existing tools, not replace them.',
-  'Not a vulnerability scanner.',
+  'Not a SIEM or an EDR. It records and validates detections; it works with those tools, never replacing them.',
+  'Not a vulnerability scanner. People test; Protocol keeps the record.',
+  'Not an AI that decides. AI only drafts from a finding’s own records, cites its sources, and a person approves.',
   'Not a managed service or a monitoring operation.',
-  'Not available, with no public pricing, release or early-access program.',
-  'Not accepting users, and not ready for integrations: no APIs or integrations are published.',
 ];
 
 function Section({
@@ -82,21 +79,23 @@ export function ProtocolV2({
       <section className="v2-block v2-page-top" aria-labelledby="protocol-title">
         <div className="v2-wrap">
           {breadcrumbs}
-          <Tag maturity="development" />
+          <Tag maturity="available" />
           <h1 id="protocol-title">
             From finding vulnerabilities to proving security improvements.
           </h1>
           <p className="v2-lead-page">
-            Protocol is the security engineering platform Xarmoured is developing to connect
-            offensive assessments, defensive validation and security intelligence.
+            Protocol is Xarmoured’s security engineering platform. It connects offensive
+            assessments, defensive validation and security intelligence on one provable record. A
+            vulnerability is not fixed because a ticket was closed; it is fixed when a retest proves
+            it.
           </p>
           <p className="v2-notice" role="note">
-            No Protocol capability is available today. It has no public release, pricing or launch
-            date, and Xarmoured is not accepting users, early-access requests or integrations.
+            Protocol is available now. Access is set up with each team: tell us about yours and we
+            will get you started.
           </p>
           <p className="v2-link-row">
             <TextLink href="/assessment?topic=protocol" standalone>
-              Discuss Protocol
+              Get access to Protocol
             </TextLink>
             <TextLink href="/methodology" standalone>
               See how we work today
@@ -108,7 +107,7 @@ export function ProtocolV2({
 
       <Section
         id="tour-title"
-        title="Inside the build."
+        title="See it work."
         lead="One engagement, from the first route mapped to a fix that was tested again. Select a screen to enlarge it."
       >
         <ProtocolTour />
@@ -117,7 +116,7 @@ export function ProtocolV2({
       <Section
         id="lineage-title"
         title="Evidence, finding, remediation, retest, measured improvement."
-        lead="The lifecycle Protocol is designed around, and the way every Xarmoured engagement is already structured. Labels show each step's status as part of Protocol."
+        lead="The lifecycle Protocol is built around, and the way every Xarmoured engagement is already structured. Every step is recorded in Protocol today."
       >
         <ol className="v2-lineage">
           {evidenceLifecycle.map((s, i) => (
@@ -134,6 +133,25 @@ export function ProtocolV2({
       </Section>
 
       <Section
+        id="built-title"
+        title="Inside Protocol today."
+        lead="What the platform does, checked against the product itself. All of it is available now."
+      >
+        <div className="v2-built">
+          {protocolBuilt.map((g) => (
+            <div key={g.group}>
+              <h3>{g.group}</h3>
+              <ul>
+                {g.items.map((i) => (
+                  <li key={i}>{i}</li>
+                ))}
+              </ul>
+            </div>
+          ))}
+        </div>
+      </Section>
+
+      <Section
         id="problem-title"
         title="A finding is not an improvement."
         lead="Findings end up scattered across reports, spreadsheets and tickets. It becomes hard to show what was tested, what changed and whether the fix held, so the same weakness is found, patched and forgotten without anyone measuring the result."
@@ -142,7 +160,7 @@ export function ProtocolV2({
       <Section
         id="goals-title"
         title="One record, from first evidence to verified fix."
-        lead="The design principles of the platform, not a feature list. Feature status is in the architecture below."
+        lead="The design principles behind every feature in the platform."
       >
         <dl className="v2-pairs">
           {designGoals.map(([t, p]) => (
@@ -157,18 +175,8 @@ export function ProtocolV2({
       <Section
         id="architecture-title"
         title="Four components, one shared foundation."
-        lead="Labels show what we are prepared to claim today. Nothing on this page is available to use."
+        lead="All four components are built on one shared record, so a finding, the detection that should catch it and the threat behind it stay linked. All four are available today."
       >
-        <dl className="v2-maturity-key">
-          {MATURITIES.map((m) => (
-            <div key={m}>
-              <dt>
-                <Tag maturity={m} />
-              </dt>
-              <dd>{maturityDefinitions[m]}</dd>
-            </div>
-          ))}
-        </dl>
         <ul className="v2-components">
           {protocolComponents.map((c) => (
             <li key={c.name}>
@@ -184,10 +192,10 @@ export function ProtocolV2({
       <Section
         id="loop-title"
         title="Connecting offensive testing with defensive validation."
-        lead="The longer ambition is to carry the same evidence across the boundary between attack and defense. This is a direction, not a feature: none of this loop is built or available."
+        lead="The same evidence carries across the boundary between attack and defense: an attack step becomes a detection validation, and a fixed finding is checked again later to prove it stayed fixed. The whole loop is available in Protocol."
       >
         <div className="v2-loop">
-          <Tag maturity="planned" />
+          <Tag maturity="available" />
           <ol>
             {validationLoop.map((s) => (
               <li key={s}>{s}</li>
@@ -223,11 +231,11 @@ export function ProtocolV2({
       <Section
         id="who-title"
         title="Teams that need a durable record of security work."
-        lead="Over time: penetration testing teams and consultancies, product security teams, and security providers that want evidence to outlast a single report. If you work on this problem, we would like to talk. A conversation, not a sign-up: no early access or pre-orders."
+        lead="Penetration testing teams and consultancies, product security teams, and security providers that want evidence to outlast a single report. Tell us about your team and we will set up access."
       >
         <p className="v2-link-row">
           <TextLink href="/assessment?topic=protocol" standalone>
-            Discuss Protocol
+            Get access to Protocol
           </TextLink>
         </p>
         {extra && (

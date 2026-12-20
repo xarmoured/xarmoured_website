@@ -58,7 +58,7 @@ export function AboutV2({
   const summary =
     page?.data.summary ||
     settings.description ||
-    'Xarmoured tests web applications, APIs and Android apps by hand, publishes research after vendors fix what it finds, and is building Protocol, its own platform.';
+    'Xarmoured tests web applications, APIs and Android apps by hand, publishes research after vendors fix what it finds, and builds Protocol, its own security engineering platform.';
   return (
     <div className="v2-page">
       <section className="v2-block v2-page-top" aria-labelledby="about-title">

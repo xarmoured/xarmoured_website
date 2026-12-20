@@ -5,15 +5,9 @@ import Link from 'next/link';
 import type { RecordData } from '@/lib/modules';
 import { BrandMark } from './brand-mark';
 import { ThemeSwitch } from './theme-switch';
+import { SocialLinks } from '@/components/social-links';
 
 type Fields = Record<string, any>;
-const SOCIALS = [
-  ['linkedin', 'LinkedIn'],
-  ['github', 'GitHub'],
-  ['twitter', 'X (Twitter)'],
-  ['youtube', 'YouTube'],
-] as const;
-const webLink = (v: unknown) => (/^https?:\/\//.test(String(v || '')) ? String(v) : '');
 
 function Column({ id, title, children }: { id: string; title: string; children: React.ReactNode }) {
   return (
@@ -41,6 +35,7 @@ export function SiteFooter({
           <div className="v2-footer-brand">
             <BrandMark />
             <p>Manual penetration testing for web applications, APIs and Android apps.</p>
+            <SocialLinks settings={settings} className="v2-social-links" />
           </div>
           <Column id="footer-services" title="Services">
             {services.map((s) => (
@@ -108,16 +103,6 @@ export function SiteFooter({
             <li>
               <a href="/.well-known/security.txt">security.txt</a>
             </li>
-            {SOCIALS.map(
-              ([key, label]) =>
-                webLink(settings[key]) && (
-                  <li key={key}>
-                    <a href={webLink(settings[key])} rel="noopener noreferrer">
-                      {label}
-                    </a>
-                  </li>
-                )
-            )}
           </Column>
         </div>
         <div className="v2-footer-bottom">

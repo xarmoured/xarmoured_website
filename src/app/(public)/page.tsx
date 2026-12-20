@@ -193,11 +193,11 @@ export default async function Home({
                 the fix all the way through.
               </h2>
             </div>
+            <MaturityTag maturity="available" />
           </div>
           <p className="xa-home-who">
-            Protocol is the security engineering platform Xarmoured is developing, built around the
-            lifecycle every engagement already follows. It is under active development and is not
-            yet available.
+            Protocol is Xarmoured’s security engineering platform, built around the lifecycle every
+            engagement already follows. It is available now.
           </p>
           <p className="xa-lifecycle-line mono">
             Evidence → Finding → Remediation → Retest → Measured improvement

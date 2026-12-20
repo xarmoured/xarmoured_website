@@ -217,8 +217,8 @@ export function HomeV2({
                   Protocol: evidence that follows the fix all the way through.
                 </h2>
                 <p>
-                  The platform we are building around the lifecycle every engagement already
-                  follows: evidence, finding, remediation, retest, measured improvement.
+                  Our security engineering platform, available now. It follows the lifecycle of
+                  every engagement: evidence, finding, remediation, retest, measured improvement.
                 </p>
               </div>
               <TextLink href="/protocol" standalone>
