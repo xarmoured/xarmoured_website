@@ -1,6 +1,6 @@
 // Social profile links as icon buttons, for both footers. The visible content is the icon; the
 // network's name is the accessible name (aria-label) and the hover tooltip (title).
-import { Github, Linkedin, Youtube, type LucideProps } from 'lucide-react';
+import { Facebook, Github, Instagram, Linkedin, Youtube, type LucideProps } from 'lucide-react';
 
 /** X (formerly Twitter) mark, drawn in Lucide's stroke style since Lucide only has the old bird. */
 function XLogo({ size = 24, ...props }: LucideProps) {
@@ -26,9 +26,11 @@ function XLogo({ size = 24, ...props }: LucideProps) {
 
 export const SOCIALS = [
   { key: 'linkedin', label: 'LinkedIn', Icon: Linkedin },
-  { key: 'github', label: 'GitHub', Icon: Github },
+  { key: 'facebook', label: 'Facebook', Icon: Facebook },
+  { key: 'instagram', label: 'Instagram', Icon: Instagram },
   { key: 'twitter', label: 'X (Twitter)', Icon: XLogo },
   { key: 'youtube', label: 'YouTube', Icon: Youtube },
+  { key: 'github', label: 'GitHub', Icon: Github },
 ] as const;
 
 const webLink = (v: unknown) => (/^https?:\/\//.test(String(v || '')) ? String(v) : '');

@@ -27,6 +27,7 @@ beforeAll(async () => {
     '005_role_scope.sql',
     '006_ordering.sql',
     '007_content_architecture.sql',
+    '008_social_links.sql',
   ]) {
     const sql = await readFile(new URL('../supabase/migrations/' + file, import.meta.url), 'utf8');
     await db.exec(sql.replace('create extension if not exists pgcrypto;', ''));
@@ -39,6 +40,30 @@ afterAll(async () => {
   await db.close();
 });
 describe.sequential('Actual PostgreSQL security and workflows', () => {
+  it('exposes every footer social link publicly and rejects unsafe ones', async () => {
+    const links = Object.fromEntries(
+      ['linkedin', 'facebook', 'instagram', 'twitter', 'youtube', 'github'].map((k) => [
+        k,
+        `https://example.com/${k}`,
+      ])
+    );
+    const insert = (data: object) =>
+      db.query(
+        `insert into records(module,title,slug,status,data) values('settings','Social test','social-test','published',$1)`,
+        [JSON.stringify(data)]
+      );
+    await db.exec('reset role;begin');
+    try {
+      await insert(links);
+      await db.exec('set local role anon');
+      const { rows } = await db.query<{ s: object }>(`select public_site_settings() s`);
+      expect(rows[0].s).toMatchObject(links);
+    } finally {
+      await db.exec('rollback');
+    }
+    for (const key of ['facebook', 'instagram'])
+      await expect(insert({ [key]: 'javascript:alert(1)' })).rejects.toThrow('Unsafe URL');
+  });
   it('protects new module publication and mirrors editorial permissions in SQL', async () => {
     await role('authenticated', editor);
     const resource = '60000000-0000-4000-8000-000000000001';
