@@ -7,7 +7,9 @@ import { direction } from '@/lib/capabilities';
 import type { RecordData } from '@/lib/modules';
 import { BrandMarkSymbol } from './brand-mark';
 import { CtaBand } from './cta-band';
+import { overviewShot, SHOT_CAPTION } from './protocol-shots';
 import { SectionHead } from './section-head';
+import { Shot } from './shot';
 import { Tag } from './tag';
 import { TextLink } from './text-link';
 
@@ -104,6 +106,7 @@ export function AboutV2({
               </li>
             ))}
           </ul>
+          <Shot image={overviewShot} caption={SHOT_CAPTION} className="v2-shot-spaced" />
         </div>
       </section>
 

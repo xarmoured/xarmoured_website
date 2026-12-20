@@ -143,9 +143,12 @@ test.describe.serial('Owner workflows in explicitly isolated development demo', 
     await expect(page.getByRole('dialog')).not.toBeVisible();
   });
 });
-test('responsive public and admin screens remain within the viewport', async ({ page }) => {
-  test.setTimeout(600000);
-  for (const width of [375, 768, 1280, 1440, 1920])
+// One test per width: all 160 page loads do not fit in one 10 minute budget on a small machine.
+for (const width of [375, 768, 1280, 1440, 1920])
+  test(`responsive public and admin screens remain within the viewport at ${width}px`, async ({
+    page,
+  }) => {
+    test.setTimeout(600000);
     for (const route of [
       '/',
       '/services',
@@ -189,7 +192,7 @@ test('responsive public and admin screens remain within the viewport', async ({ 
         `${route} at ${width}px overflows`
       ).toBe(true);
     }
-});
+  });
 test('reorders services with accessible controls and saves public ordering', async ({ page }) => {
   await page.goto('/admin/services');
   await page.getByRole('button', { name: 'Reorder', exact: true }).click();

@@ -34,7 +34,7 @@ body:has(> .public-site[data-design='v2']) > .skip-link {
   /* Type. --font-fira comes from next/font (src/design/fonts-v2.ts) and names the
      self-hosted Fira Sans plus its metric-matched fallback. Plex Mono is loaded by
      public-base.css. */
-  --font-sans: var(--font-fira), ui-sans-serif, system-ui, sans-serif;
+  --font-sans: 'Xarmoured Fira Sans', var(--font-fira), ui-sans-serif, system-ui, sans-serif;
   --font-mono: 'IBM Plex Mono', ui-monospace, 'SFMono-Regular', Menlo, monospace;
   --text-display: clamp(2.5rem, 1.5rem + 3.4vw, 4.5rem);
   --text-h2: clamp(2rem, 1.45rem + 2.2vw, 3.25rem);

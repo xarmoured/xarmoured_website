@@ -2,14 +2,18 @@
 // assessment" is the only name for the primary action. The sales address shows when configured.
 // No reply-time promise until one is confirmed (07-rollout, Phase 4 content review).
 import { Button } from './button';
+import { TextLink } from './text-link';
 
 export function CtaBand({
   title = 'Have an application that needs testing?',
   salesEmail,
+  bookingUrl,
   id = 'cta-title',
 }: {
   title?: string;
   salesEmail?: string;
+  /** Calendar link from site settings; shown as a second way to start when set. */
+  bookingUrl?: string;
   id?: string;
 }) {
   return (
@@ -28,7 +32,14 @@ export function CtaBand({
             </p>
           )}
         </div>
-        <Button href="/assessment">Request an assessment</Button>
+        <div className="v2-cta-actions">
+          <Button href="/assessment">Request an assessment</Button>
+          {bookingUrl && /^https?:\/\//.test(bookingUrl) && (
+            <TextLink href={bookingUrl} standalone>
+              Book a scoping call
+            </TextLink>
+          )}
+        </div>
       </div>
     </section>
   );

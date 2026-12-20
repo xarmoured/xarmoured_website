@@ -42,6 +42,7 @@ export type LlmsInput = {
   services: LlmsEntry[];
   company_pages: LlmsEntry[];
   industries: LlmsEntry[];
+  case_studies?: LlmsEntry[];
   resources: LlmsEntry[];
   research: LlmsEntry[];
 };
@@ -64,6 +65,7 @@ export function buildLlmsTxt(x: LlmsInput) {
   section('Services', x.services);
   section('Company and process', x.company_pages);
   section('Industries', x.industries);
+  section('Case studies', x.case_studies ?? []);
   section('Guides and resources', x.resources);
   section(
     'Security research (public CVE disclosures; each entry shows researcher attribution where verified and links the public advisory)',

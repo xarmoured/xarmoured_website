@@ -8,6 +8,7 @@ import { Button } from './button';
 import { CtaBand } from './cta-band';
 import { FindingCard, INVOICE_IDOR, RESET_TOKEN_REUSE } from './finding-card';
 import { Panel } from './panel';
+import { ReportFan } from './report-fan';
 import { SectionHead } from './section-head';
 import { TextLink } from './text-link';
 
@@ -52,6 +53,8 @@ export function SampleReportV2({
             What you receive at the end of an engagement: its structure, two findings written the
             way every finding is written, and the full sample to download.
           </SectionHead>
+
+          <ReportFan />
 
           <section className="v2-report-contents" aria-labelledby="contents-title">
             <h2 id="contents-title">What a report contains</h2>

@@ -1,6 +1,6 @@
 // v2 Protocol page (docs/v2/03-pages.md, Protocol). Protocol is available (checked against its
 // repository, v1.167), so the first screen leads with the "Available now" tag; every claim carries a
-// maturity label from src/lib/capabilities.ts, and there are no screenshots or mock dashboards.
+// maturity label from src/lib/capabilities.ts, and every screenshot is the real product on labelled demo data.
 // "Get access to Protocol" is a link, not a button: "Request an assessment" is the only name for
 // the primary action.
 import { Markdown } from '@/components/markdown';
@@ -14,7 +14,10 @@ import {
 } from '@/lib/capabilities';
 import type { ReactNode } from 'react';
 import { CtaBand } from './cta-band';
+import { overviewShot, SHOT_CAPTION } from './protocol-shots';
+import { ProtocolTour } from './protocol-tour';
 import { SectionHead } from './section-head';
+import { Shot } from './shot';
 import { Tag } from './tag';
 import { TextLink } from './text-link';
 
@@ -98,8 +101,17 @@ export function ProtocolV2({
               See how we work today
             </TextLink>
           </p>
+          <Shot image={overviewShot} caption={SHOT_CAPTION} className="v2-shot-spaced" eager />
         </div>
       </section>
+
+      <Section
+        id="tour-title"
+        title="See it work."
+        lead="One engagement, from the first route mapped to a fix that was tested again. Select a screen to enlarge it."
+      >
+        <ProtocolTour />
+      </Section>
 
       <Section
         id="lineage-title"

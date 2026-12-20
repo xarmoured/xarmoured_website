@@ -55,7 +55,7 @@ try {
   const security = await fetch(base + '/.well-known/security.txt');
   assert.equal(security.status, 503);
   assert(!(await security.text()).includes('mailto:'));
-  assert(!home.includes('DEVELOPMENT DEMO'));
+  assert(!home.includes('SAMPLE DATA'));
   assert.equal((await fetch(base + '/security')).status, 200);
   const contact = await fetch(base + '/contact', { redirect: 'manual' });
   assert([200, 303, 307, 308].includes(contact.status));

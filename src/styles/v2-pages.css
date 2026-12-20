@@ -1277,7 +1277,7 @@
   left: 0;
   right: 0;
   height: 2px;
-  background: linear-gradient(90deg, var(--signal) 0 80%, var(--control) 80%);
+  background: var(--signal);
 }
 .public-site[data-design='v2'] .v2-lineage li {
   position: relative;
@@ -1450,7 +1450,7 @@
     right: auto;
     width: 2px;
     height: auto;
-    background: linear-gradient(180deg, var(--signal) 0 80%, var(--control) 80%);
+    background: var(--signal);
   }
   .public-site[data-design='v2'] .v2-lineage li {
     grid-template-columns: 44px minmax(0, 1fr);

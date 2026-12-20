@@ -6,12 +6,17 @@ import { currentServices, researchAttribution } from '@/lib/capabilities';
 import type { RecordData } from '@/lib/modules';
 import { AttackPath } from './attack-path';
 import { Button } from './button';
+import { Markdown } from '@/components/markdown';
+import { ClientQuotes } from './client-quotes';
 import { CtaBand } from './cta-band';
 import { FindingCard } from './finding-card';
 import { IndexList, type IndexItem } from './index-list';
-import { Panel } from './panel';
 import { ProcessRail } from './process-rail';
+import { overviewShot, SHOT_CAPTION } from './protocol-shots';
+import { ReportFan } from './report-fan';
 import { SectionHead } from './section-head';
+import { ServiceArt } from './service-art';
+import { Shot } from './shot';
 import { SEVERITIES, Tag, type Severity } from './tag';
 import { TextLink } from './text-link';
 
@@ -43,11 +48,17 @@ export function HomeV2({
   settings,
   services,
   research,
+  caseStudies = [],
+  faqs = [],
 }: {
   fields: Fields;
   settings: Fields;
   services: RecordData[];
   research: RecordData[];
+  /** Published, public case studies; those with a testimonial are quoted. */
+  caseStudies?: RecordData[];
+  /** Published FAQs; the first five are answered here. */
+  faqs?: RecordData[];
 }) {
   const [first, second] = splitHeadline(
     String(h.headline || 'We find the path in.\nThen we prove it’s closed.')
@@ -55,12 +66,14 @@ export function HomeV2({
   const serviceItems: IndexItem[] = services.length
     ? services.map((s) => ({
         href: `/services/${s.slug}`,
+        art: <ServiceArt name={s.title} />,
         title: s.title,
         description: String(s.data.summary || ''),
         action: 'View scope',
       }))
     : currentServices.map((s) => ({
         href: '/services',
+        art: <ServiceArt name={s.title} />,
         title: s.title,
         description: s.text,
         action: 'View scope',
@@ -159,16 +172,21 @@ export function HomeV2({
               how to fix it, and what happened when we tested the fix.
             </p>
             {showSample && (
-              <p className="v2-after">
-                <TextLink href="/sample-report" standalone>
-                  See the full sample report
-                </TextLink>
-              </p>
+              <>
+                <ReportFan />
+                <p className="v2-after">
+                  <TextLink href="/sample-report" standalone>
+                    See the full sample report
+                  </TextLink>
+                </p>
+              </>
             )}
           </div>
           <FindingCard />
         </div>
       </section>
+
+      <ClientQuotes caseStudies={caseStudies} />
 
       {showResearch && (
         <section className="v2-block v2-tight" aria-labelledby="research-title">
@@ -191,23 +209,48 @@ export function HomeV2({
       )}
 
       {h.show_protocol !== false && (
-        <section className="v2-block v2-tight" aria-labelledby="protocol-title">
+        <section className="v2-block v2-showcase band-ground" aria-labelledby="protocol-title">
           <div className="v2-wrap">
-            <Panel className="v2-protocol">
+            <div className="v2-protocol">
               <div>
-                <Tag maturity="development" />
                 <h2 id="protocol-title">
                   Protocol: evidence that follows the fix all the way through.
                 </h2>
                 <p>
-                  The platform we are building around the lifecycle every engagement already
-                  follows: evidence, finding, remediation, retest, measured improvement.
+                  Our security engineering platform, available now. It follows the lifecycle of
+                  every engagement: evidence, finding, remediation, retest, measured improvement.
                 </p>
               </div>
               <TextLink href="/protocol" standalone>
-                Read about Protocol
+                Take the Protocol tour
               </TextLink>
-            </Panel>
+            </div>
+            <Shot image={overviewShot} caption={SHOT_CAPTION} />
+          </div>
+        </section>
+      )}
+
+      {faqs.length > 0 && (
+        <section className="v2-block" aria-labelledby="questions-title">
+          <div className="v2-wrap">
+            <SectionHead id="questions-title" title="Questions to ask before you book a test.">
+              Short answers to what teams ask first.
+            </SectionHead>
+            <div className="v2-faqs">
+              {faqs.slice(0, 5).map((f) => (
+                <details key={f.id}>
+                  <summary>{f.title}</summary>
+                  <div className="v2-prose">
+                    <Markdown>{f.data.answer || ''}</Markdown>
+                  </div>
+                </details>
+              ))}
+            </div>
+            <p className="v2-after">
+              <TextLink href="/faq" standalone>
+                All questions and answers
+              </TextLink>
+            </p>
           </div>
         </section>
       )}
@@ -215,6 +258,7 @@ export function HomeV2({
       <CtaBand
         title={oneLine(h.final_cta, 'Have an application that needs testing?')}
         salesEmail={settings.sales_email}
+        bookingUrl={settings.booking_url}
       />
     </div>
   );

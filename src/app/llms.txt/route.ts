@@ -28,7 +28,7 @@ const SKIP_PAGES = new Set([
 ]);
 
 export async function GET() {
-  const [origin, settings, seo, services, pages, industries, resources, research] =
+  const [origin, settings, seo, services, pages, industries, resources, research, caseStudies] =
     await Promise.all([
       siteOrigin(),
       siteSettings(),
@@ -38,6 +38,7 @@ export async function GET() {
       listRecords('industries', true),
       listRecords('resources', true),
       listRecords('research', true),
+      listRecords('case_studies', true),
     ]);
   const summary = (r: { data: Record<string, any> }) =>
     r.data.seo_description || r.data.summary || undefined;
@@ -45,7 +46,8 @@ export async function GET() {
     {
       title: 'Protocol',
       path: '/protocol',
-      summary: 'the security engineering platform under development (not generally available)',
+      summary:
+        'the security engineering platform: evidence, findings, retests and detection validation on one record (available now)',
     },
     {
       title: 'Partners and collaboration',
@@ -79,6 +81,11 @@ export async function GET() {
     industries: industries.map((r) => ({
       title: r.title,
       path: `/industries/${r.slug}`,
+      summary: summary(r),
+    })),
+    case_studies: caseStudies.map((r) => ({
+      title: r.title,
+      path: `/case-studies/${r.slug}`,
       summary: summary(r),
     })),
     resources: resources.map((r) => ({

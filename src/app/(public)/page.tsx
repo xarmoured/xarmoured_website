@@ -19,9 +19,9 @@ export async function generateMetadata({
   const home = (await listRecords('pages', true)).find((r) => r.slug === 'home');
   return pageMetadata(
     '/',
-    home?.data.seo_title || 'Xarmoured — Cybersecurity Engineering, Offensive Security & Research',
+    home?.data.seo_title || 'Web, API & Android Penetration Testing | Xarmoured',
     home?.data.seo_description ||
-      'Xarmoured is an independent cybersecurity engineering company combining offensive security, defensive engineering and research, and building Protocol, its security engineering platform.',
+      'Manual penetration testing for web applications, APIs and Android apps. Every finding comes with reproducible evidence, and a retest confirms the fix.',
     query.preview === 'true',
     undefined,
     { data: home?.data }
@@ -38,11 +38,14 @@ export default async function Home({
     await requireUser('pages:read');
     previewHome = await getRecord('pages', 'home');
   }
-  const [settings, pages, services, research] = await Promise.all([
+  const [settings, pages, services, research, caseStudies, faqs] = await Promise.all([
     siteSettings(),
     listRecords('pages', true),
     listRecords('services', true),
     listRecords('research', true),
+    // Only the v2 homepage shows these.
+    designV2 ? listRecords('case_studies', true) : [],
+    designV2 ? listRecords('faqs', true) : [],
   ]);
   const h = (previewHome || pages.find((r) => r.slug === 'home') || initialHome).data;
   if (designV2)
@@ -51,7 +54,14 @@ export default async function Home({
         {query.preview === 'true' && (
           <div className="preview-banner wrap">Private homepage preview. Unpublished content.</div>
         )}
-        <HomeV2 fields={h} settings={settings} services={services} research={research} />
+        <HomeV2
+          fields={h}
+          settings={settings}
+          services={services}
+          research={research}
+          caseStudies={caseStudies}
+          faqs={faqs}
+        />
       </>
     );
   return (
