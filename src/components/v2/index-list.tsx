@@ -16,6 +16,8 @@ export type IndexItem = {
   meta?: ReactNode;
   /** A Tag, such as severity. */
   tag?: ReactNode;
+  /** A ServiceArt drawing at the start of the row. */
+  art?: ReactNode;
   /** The row's action text. */
   action?: string;
   /** data-* attributes on the row, read by client filters such as FilterBar. */
@@ -36,10 +38,15 @@ export function IndexList({
 }) {
   const Heading = `h${headingLevel}` as 'h2' | 'h3' | 'h4';
   return (
-    <ul className="v2-index" aria-label={label} id={id}>
+    <ul
+      className={items.some((i) => i.art) ? 'v2-index has-art' : 'v2-index'}
+      aria-label={label}
+      id={id}
+    >
       {items.map((item) => (
         <li key={item.href} {...item.attrs}>
           <Link href={item.href}>
+            {item.art}
             <span className="v2-index-name">
               {item.lead && <span className="v2-index-lead">{item.lead}</span>}
               <Heading>{item.title}</Heading>

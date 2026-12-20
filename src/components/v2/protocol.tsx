@@ -1,6 +1,6 @@
 // v2 Protocol page (docs/v2/03-pages.md, Protocol). Protocol is not for sale, so the first screen
 // leads with its "In development, not yet available" tag, every claim carries a maturity label from
-// src/lib/capabilities.ts, and there are no screenshots or mock dashboards. "Discuss Protocol" is a
+// src/lib/capabilities.ts, and every screenshot is the real build on labelled demo data. "Discuss Protocol" is a
 // link, not a button: "Request an assessment" is the only name for the primary action.
 import { Markdown } from '@/components/markdown';
 import {
@@ -14,7 +14,10 @@ import {
 } from '@/lib/capabilities';
 import type { ReactNode } from 'react';
 import { CtaBand } from './cta-band';
+import { overviewShot, SHOT_CAPTION } from './protocol-shots';
+import { ProtocolTour } from './protocol-tour';
 import { SectionHead } from './section-head';
+import { Shot } from './shot';
 import { Tag } from './tag';
 import { TextLink } from './text-link';
 
@@ -99,8 +102,17 @@ export function ProtocolV2({
               See how we work today
             </TextLink>
           </p>
+          <Shot image={overviewShot} caption={SHOT_CAPTION} className="v2-shot-spaced" eager />
         </div>
       </section>
+
+      <Section
+        id="tour-title"
+        title="Inside the build."
+        lead="One engagement, from the first route mapped to a fix that was tested again. Select a screen to enlarge it."
+      >
+        <ProtocolTour />
+      </Section>
 
       <Section
         id="lineage-title"

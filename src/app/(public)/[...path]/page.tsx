@@ -82,11 +82,11 @@ export async function generateMetadata({
   const fallbackDescriptions: Record<string, string> = {
     faq: 'Answers about scope, manual testing, reports, production safeguards and retesting.',
     protocol:
-      'Protocol is the security engineering platform being developed by Xarmoured to connect offensive assessments, defensive validation and security intelligence. In development; not generally available.',
+      'See inside Protocol, the platform Xarmoured is building to carry security evidence from finding to fix to retest. In development, not generally available.',
     industries:
       'Who Xarmoured works with and the services delivered today: web application, API and Android security testing and retesting for SaaS teams, startups, enterprises and security providers.',
     partners:
-      'Xarmoured is open to collaboration with security consultancies, MSSPs, vendors and researchers. There is no formal partner program; collaboration is discussed case by case.',
+      'Xarmoured works with security consultancies, MSSPs, vendors and researchers case by case. There is no formal partner program.',
   };
   return pageMetadata(
     '/' + path.join('/'),

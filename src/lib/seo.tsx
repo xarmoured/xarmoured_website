@@ -57,7 +57,7 @@ export async function pageMetadata(
     descriptions[path.split('/')[1]] ||
     seo.description ||
     'Offensive security and security engineering, grounded in evidence.';
-  const images = image || seo.og_image;
+  const images = image || seo.og_image || '/og-image.jpg';
   return {
     title: { absolute: pageTitle(title, seo.title_template) },
     description: summary,
@@ -182,6 +182,26 @@ export async function DetailSchema({
               : r.data.researcher
                 ? { '@type': 'Person', name: r.data.researcher }
                 : org,
+          publisher: org,
+          ...(r.data.og_image ? { image: r.data.og_image } : {}),
+        }}
+      />
+    );
+  // The customer is named only as the published case study names them. No Review or rating markup:
+  // a company marking up reviews of itself is against search engine guidelines.
+  if (section === 'case-studies')
+    return (
+      <JsonLd
+        data={{
+          '@context': 'https://schema.org',
+          '@type': 'Article',
+          articleSection: 'Case study',
+          headline: r.title,
+          description: r.data.summary,
+          url,
+          datePublished: r.data.publication_date || r.published_at || r.created_at,
+          dateModified: r.updated_at,
+          author: org,
           publisher: org,
           ...(r.data.og_image ? { image: r.data.og_image } : {}),
         }}

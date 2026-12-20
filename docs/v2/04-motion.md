@@ -1,6 +1,6 @@
 # 04 · Motion
 
-There is one piece of motion the visitor didn't ask for: the hero path, once. Everything else moves only in response to something the visitor did.
+The hero path is the main moment. Since 20 Dec 2026 the rest of the site also moves as it scrolls and reacts to the pointer (`src/styles/v2-motion.css`), replacing the earlier rule that nothing else moves unasked.
 
 ## The one moment: the hero path
 
@@ -36,10 +36,26 @@ Implementation:
 
 Easing: `cubic-bezier(.2, .8, .2, 1)` for everything except the octagon stamp, which uses `cubic-bezier(.3, 1.5, .5, 1)` for its small overshoot.
 
+## Imagery, scroll and pointer motion
+
+| Piece | What it does | Where |
+|---|---|---|
+| Octagon field | Light crosses the grid once (4 s), then follows the pointer | Hero, page tops, final CTA |
+| Screenshots | Stand up as they scroll in, lean toward the pointer, enlarge in a `<dialog>` | Home, Protocol, About |
+| Protocol tour | Four screens, 6 s each, once through. Pause button; waits on hover and focus; stops when a step is picked | Protocol |
+| Service drawings | The path redraws on row hover and focus | Home, Services |
+| Process and lineage rails | Line draws and nodes stamp in with scroll | Home, Protocol, service pages |
+| Sample report pages | Fan apart on hover | Home, Sample report |
+| Section heads and rows | Rise 48 px into place with scroll | All v2 pages |
+
+Rules:
+- Text never fades in. It only moves, so it is readable at every frame and in every browser.
+- Scroll motion is CSS scroll timelines behind `@supports`. Browsers without them show the finished page.
+- One pointer listener for the whole site (`interactions.tsx`). It only writes custom properties.
+- Screenshots are the real Protocol build on its own demo tenant, and always carry the demo-data caption.
+
 ## Not in v2
-- Scroll reveals on sections (v1's `Reveal`). They delay content and read as template. Removing them also drops framer-motion from public pages.
-- Parallax, scroll-linked animation, marquees, cursor effects, ambient loops.
-- Page transitions.
+- Marquees, endless ambient loops, scroll hijacking, animation libraries on public pages.
 
 ## Reduced motion
 `@media (prefers-reduced-motion: reduce)` sets transition and animation durations to 0, and the controller does not autoplay. The stepper still works; states change instantly.

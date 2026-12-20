@@ -11,6 +11,7 @@ import { FindingCard } from './finding-card';
 import { IndexList, type IndexItem } from './index-list';
 import { ProcessRail } from './process-rail';
 import { SectionHead } from './section-head';
+import { ServiceArt } from './service-art';
 import { SEVERITIES, Tag, type Severity } from './tag';
 import { TextLink } from './text-link';
 
@@ -39,12 +40,14 @@ export function ServicesIndexV2({
   const items: IndexItem[] = services.length
     ? services.map((s) => ({
         href: `/services/${s.slug}`,
+        art: <ServiceArt name={s.title} />,
         title: s.title,
         description: String(s.data.summary || ''),
         action: 'View scope',
       }))
     : currentServices.map((s) => ({
         href: '/assessment',
+        art: <ServiceArt name={s.title} />,
         title: s.title,
         description: s.text,
         action: 'Request an assessment',
@@ -130,6 +133,7 @@ export function ServiceDetailV2({
               {has(d.summary) && <p className="v2-lead-page">{d.summary}</p>}
             </div>
             <div className="v2-detail-aside">
+              <ServiceArt name={r.title} className="v2-art-large" />
               <Button href="/assessment">Request an assessment</Button>
               {has(d.timeline) && (
                 <p>

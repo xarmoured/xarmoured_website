@@ -27,6 +27,7 @@ The logo is an octagon: a stop sign with an X in it. v1 never used that. v2 buil
 
 These rules come from `docs/brand-system.md` and still bind every v2 decision:
 
+- Client quotes come only from published case studies with the client's permission (`client-quotes.tsx`). Nothing shows until one exists.
 - No invented customers, logos, metrics, testimonials, certifications or partnerships. No fake terminals, hooded figures, padlocks, Matrix rain or "live" dashboards.
 - Maturity labels (Available now / In development / Planned) come from `src/lib/capabilities.ts` and nowhere else.
 - Research is credited to the researcher ("Research by <name>, published through Xarmoured"), never to the company.

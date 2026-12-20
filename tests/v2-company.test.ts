@@ -38,7 +38,8 @@ describe('AboutV2', () => {
     expect(html).toContain('The people doing the work.');
     expect(html).toContain('href="https://github.com/example"');
     expect(html).not.toContain('javascript:');
-    expect(html).not.toContain('<img');
+    // The unsafe photo is dropped. Other sections may have images.
+    expect(html.split('id="team-title"')[1]).not.toContain('<img');
   });
 });
 

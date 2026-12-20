@@ -3,12 +3,14 @@ import '@/styles/public.css';
 import '@/styles/tokens-v2.css';
 import '@/styles/v2.css';
 import '@/styles/v2-pages.css';
+import '@/styles/v2-motion.css';
 import { PublicHeader, PublicFooter } from '@/components/public-shell';
 import { listRecords, siteSettings, isDemo } from '@/lib/server';
 import { AnalyticsTracker } from '@/components/tracker';
 import { headers } from 'next/headers';
 import { siteOrigin } from '@/lib/seo';
 import { designV2 } from '@/lib/design';
+import { Interactions } from '@/components/v2/interactions';
 import { SiteHeader } from '@/components/v2/site-header';
 import { SiteFooter } from '@/components/v2/site-footer';
 import { designFontClass } from 'xarmoured-design-fonts';
@@ -86,6 +88,23 @@ export default async function PublicLayout({ children }: { children: React.React
                   'Remediation validation and retesting',
                   'Security research and responsible vulnerability disclosure',
                 ],
+                ...(services.length
+                  ? {
+                      hasOfferCatalog: {
+                        '@type': 'OfferCatalog',
+                        name: 'Security testing services',
+                        itemListElement: services.map((s) => ({
+                          '@type': 'Offer',
+                          itemOffered: {
+                            '@type': 'Service',
+                            '@id': `${origin}/services/${s.slug}#service`,
+                            name: s.title,
+                            url: `${origin}/services/${s.slug}`,
+                          },
+                        })),
+                      },
+                    }
+                  : {}),
                 sameAs: [
                   settings.linkedin,
                   settings.github,
@@ -116,7 +135,7 @@ export default async function PublicLayout({ children }: { children: React.React
       )}
       {isDemo && (
         <div className="demo-banner">
-          DEVELOPMENT DEMO · All sample jobs, research, leads, and applications are fictional.
+          SAMPLE DATA · All sample jobs, research, leads, and applications are fictional.
         </div>
       )}
       {banner && (
@@ -133,6 +152,7 @@ export default async function PublicLayout({ children }: { children: React.React
       ) : (
         <PublicFooter settings={settings} links={links} services={services} />
       )}
+      {designV2 && <Interactions />}
       <AnalyticsTracker />
     </div>
   );

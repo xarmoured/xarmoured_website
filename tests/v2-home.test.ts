@@ -6,7 +6,11 @@ import { HomeV2, splitHeadline } from '../src/components/v2/home';
 const record = (slug: string, title: string, data: Record<string, unknown>) =>
   ({ id: slug, slug, title, data }) as any;
 
-const render = (fields: Record<string, unknown> = {}, extra: Record<string, unknown> = {}) =>
+const render = (
+  fields: Record<string, unknown> = {},
+  extra: Record<string, unknown> = {},
+  props: Record<string, unknown> = {}
+) =>
   renderToStaticMarkup(
     h(HomeV2, {
       fields,
@@ -20,6 +24,7 @@ const render = (fields: Record<string, unknown> = {}, extra: Record<string, unkn
         }),
         record('r2', 'Unrated advisory', { severity: 'unknown' }),
       ],
+      ...props,
     })
   );
 
@@ -33,6 +38,46 @@ describe('two-tone headline', () => {
       'Engineering security from both sides of the attack.',
       '',
     ]);
+  });
+});
+
+describe('HomeV2 client quotes and questions', () => {
+  it('shows nothing until a case study with a testimonial is published', () => {
+    expect(render()).not.toContain('clients-title');
+    const html = render({}, {}, { caseStudies: [record('c0', 'No quote', { customer: 'Acme' })] });
+    expect(html).not.toContain('clients-title');
+  });
+
+  it('quotes published case studies, featured first, and links to them', () => {
+    const html = render(
+      {},
+      {},
+      {
+        caseStudies: [
+          record('one', 'First', { testimonial: 'Quote one.', customer: 'Client One' }),
+          record('two', 'Second', { testimonial: 'Quote two.', featured: true }),
+        ],
+      }
+    );
+    expect(html.indexOf('Quote two.')).toBeLessThan(html.indexOf('Quote one.'));
+    expect(html).toContain('Client name withheld');
+    expect(html).toContain('href="/case-studies/one"');
+  });
+
+  it('answers at most five FAQs in the HTML', () => {
+    const faqs = [1, 2, 3, 4, 5, 6].map((n) => record(`f${n}`, `Q${n}?`, { answer: `A${n}.` }));
+    const html = render({}, {}, { faqs });
+    expect(html).toContain('A5.');
+    expect(html).not.toContain('A6.');
+  });
+});
+
+describe('Homepage Protocol section', () => {
+  it('shows the product, with its demo-data caption and no maturity tag', () => {
+    const section = render().split('id="protocol-title"')[1].split('id="cta-title"')[0];
+    expect(section).toContain('<img');
+    expect(section).toContain('demo data');
+    expect(render()).not.toMatch(/in development/i);
   });
 });
 

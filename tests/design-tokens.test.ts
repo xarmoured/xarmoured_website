@@ -7,9 +7,16 @@ const app = readFileSync('src/styles/tokens-v2.css', 'utf8');
 const reference = readFileSync('docs/v2/tokens.css', 'utf8');
 const SCOPE = ".public-site[data-design='v2']";
 // The app loads Fira Sans through next/font, which names the family in --font-fira.
-const fromNextFont = (value: string) => value.replace("'Fira Sans'", 'var(--font-fira)');
+// The family is also named directly, because Turbopack (next dev) puts a different name in the variable.
+const fromNextFont = (value: string) =>
+  value.replace("'Fira Sans'", "'Xarmoured Fira Sans', var(--font-fira)");
 
-const strip = (css: string) => css.replace(/\/\*[\s\S]*?\*\//g, '');
+// Comments, and @keyframes / @property blocks: their steps are not selectors.
+const strip = (css: string) =>
+  css
+    .replace(/\/\*[\s\S]*?\*\//g, '')
+    .replace(/@keyframes [\w-]+\s*\{(?:[^{}]*\{[^{}]*\})*\s*\}/g, '')
+    .replace(/@property [\w-]+\s*\{[^{}]*\}/g, '');
 function declarations(css: string) {
   const out: Record<string, string> = {};
   for (const block of strip(css).matchAll(/([^{}]+)\{([^{}]*)\}/g)) {
@@ -21,18 +28,20 @@ function declarations(css: string) {
 }
 
 describe('v2 design tokens', () => {
-  it.each(['src/styles/tokens-v2.css', 'src/styles/v2.css', 'src/styles/v2-pages.css'])(
-    '%s scopes every selector under the flagged public wrapper',
-    (file) => {
-      const selectors = [...strip(readFileSync(file, 'utf8')).matchAll(/([^{}]+)\{/g)]
-        .map((m) => m[1].trim())
-        .filter((s) => !s.startsWith('@'));
-      expect(selectors.length).toBeGreaterThan(0);
-      for (const group of selectors)
-        // Split on top-level commas only: :is(h2, h3) is one selector.
-        for (const s of group.split(/,(?![^(]*\))/)) expect(s.trim()).toContain(SCOPE);
-    }
-  );
+  it.each([
+    'src/styles/tokens-v2.css',
+    'src/styles/v2.css',
+    'src/styles/v2-pages.css',
+    'src/styles/v2-motion.css',
+  ])('%s scopes every selector under the flagged public wrapper', (file) => {
+    const selectors = [...strip(readFileSync(file, 'utf8')).matchAll(/([^{}]+)\{/g)]
+      .map((m) => m[1].trim())
+      .filter((s) => !s.startsWith('@'));
+    expect(selectors.length).toBeGreaterThan(0);
+    for (const group of selectors)
+      // Split on top-level commas only: :is(h2, h3) is one selector.
+      for (const s of group.split(/,(?![^(]*\))/)) expect(s.trim()).toContain(SCOPE);
+  });
 
   it('matches the reference token values', () => {
     const scoped = (selector: string) =>
