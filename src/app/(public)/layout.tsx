@@ -107,9 +107,11 @@ export default async function PublicLayout({ children }: { children: React.React
                   : {}),
                 sameAs: [
                   settings.linkedin,
-                  settings.github,
+                  settings.facebook,
+                  settings.instagram,
                   settings.twitter,
                   settings.youtube,
+                  settings.github,
                 ].filter(Boolean),
               },
               {
