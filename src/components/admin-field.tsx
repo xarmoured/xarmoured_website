@@ -1,20 +1,12 @@
 'use client';
-import { useState, useRef } from 'react';
-import {
-  Bold,
-  Heading2,
-  Image as ImageIcon,
-  Link2,
-  List,
-  ListOrdered,
-  Upload,
-  Eye,
-  Pencil,
-  X,
-} from 'lucide-react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import dynamic from 'next/dynamic';
+import { Image as ImageIcon, Upload, X } from 'lucide-react';
 import type { UseFormRegister } from 'react-hook-form';
 import type { Field } from '@/lib/modules';
 import { tidyUrl } from '@/lib/admin-ui';
+import { toDoc } from '@/lib/rich-text';
+import { uploadPublicFile } from '@/lib/upload';
 import { Markdown } from './markdown';
 
 export type Choice = { value: string; label: string };
@@ -29,6 +21,7 @@ type Props = {
   choices?: Choice[];
   assets: Asset[];
   canUpload: boolean;
+  editable: boolean;
   locked?: boolean;
 };
 const IDEAL: Record<string, [number, number]> = {
@@ -118,7 +111,9 @@ export function AdminField(props: Props) {
   return (
     <div className="field">
       <div className="field-top">
-        <label htmlFor={id}>{field.label}</label>
+        <label htmlFor={id} id={`${id}-label`}>
+          {field.label}
+        </label>
         {ideal && length > 0 && (
           <span className={length < ideal[0] || length > ideal[1] ? 'count off' : 'count'}>
             {length} characters
@@ -130,7 +125,7 @@ export function AdminField(props: Props) {
       {field.type === 'markdown' ? (
         <TextEditor {...props} common={common} name={name} />
       ) : field.type === 'textarea' ? (
-        <textarea rows={3} {...common} {...register(name)} />
+        <textarea rows={2} {...common} {...register(name)} />
       ) : field.type === 'select' ? (
         <select disabled={locked} {...common} {...register(name)}>
           <option value="">Choose…</option>
@@ -167,79 +162,52 @@ export function AdminField(props: Props) {
   );
 }
 
-/** Markdown with buttons, so nobody has to know the syntax. */
+const RichText = dynamic(() => import('./rich-text').then((m) => m.RichText), { ssr: false });
+/** The visual editor. Until it has loaded, and for text it cannot show, the content stays visible. */
 function TextEditor({
   value,
+  error,
   register,
   onChange,
   common,
   name,
+  assets,
+  canUpload,
+  editable,
 }: Props & { common: Record<string, any>; name: string }) {
-  const [show, setShow] = useState(false);
-  const edit = (change: (picked: string) => [string, number, number]) => {
-    const el = document.getElementById(common.id) as HTMLTextAreaElement | null;
-    if (!el) return;
-    const { selectionStart: a, selectionEnd: b } = el;
-    const text = el.value;
-    const [insert, from, to] = change(text.slice(a, b));
-    onChange(text.slice(0, a) + insert + text.slice(b));
-    requestAnimationFrame(() => {
-      el.focus();
-      el.setSelectionRange(a + from, a + to);
-    });
-  };
-  const wrap = (before: string, after: string, empty: string) =>
-    edit((s) => {
-      const body = s || empty;
-      return [before + body + after, before.length, before.length + body.length];
-    });
-  const lines = (mark: (i: number) => string, empty: string) =>
-    edit((s) => {
-      const out = (s || empty)
-        .split('\n')
-        .map((line, i) => mark(i) + line)
-        .join('\n');
-      return [`\n${out}\n`, 1, 1 + out.length];
-    });
-  const tools = [
-    ['Bold', Bold, () => wrap('**', '**', 'bold text')],
-    ['Heading', Heading2, () => lines(() => '## ', 'Heading')],
-    ['Bulleted list', List, () => lines(() => '- ', 'First point')],
-    ['Numbered list', ListOrdered, () => lines((i) => `${i + 1}. `, 'First step')],
-    ['Link', Link2, () => wrap('[', '](https://)', 'link text')],
-  ] as const;
+  const [text] = useState(() => String(value || ''));
+  const doc = useMemo(() => toDoc(text), [text]);
+  const [ready, setReady] = useState(false);
+  useEffect(() => setReady(true), []);
+  if (!doc)
+    return (
+      <>
+        <small className="field-help">
+          This text contains formatting the visual editor cannot show, so it appears as code.
+        </small>
+        <textarea rows={12} className="markdown-input" {...common} {...register(name)} />
+      </>
+    );
   return (
-    <div className="text-editor">
-      <div className="text-tools">
-        {tools.map(([label, Icon, run]) => (
-          <button
-            type="button"
-            key={label}
-            title={label}
-            aria-label={label}
-            disabled={show}
-            onClick={run}
-          >
-            <Icon size={17} />
-          </button>
-        ))}
-        <button
-          type="button"
-          className="text-toggle"
-          aria-pressed={show}
-          onClick={() => setShow(!show)}
-        >
-          {show ? <Pencil size={15} /> : <Eye size={15} />}
-          {show ? 'Edit text' : 'See formatting'}
-        </button>
-      </div>
-      {show && (
-        <div className="text-preview">
-          <Markdown>{String(value || 'Nothing written yet.')}</Markdown>
+    <>
+      <input type="hidden" {...register(name)} />
+      {ready ? (
+        <RichText
+          doc={doc}
+          onChange={onChange}
+          labelledBy={`${common.id}-label`}
+          describedBy={common['aria-describedby']}
+          invalid={Boolean(error)}
+          editable={editable}
+          assets={assets}
+          canUpload={canUpload}
+        />
+      ) : (
+        <div className="rich-text rich-loading" aria-busy="true">
+          <Markdown>{text}</Markdown>
         </div>
       )}
-      <textarea rows={9} hidden={show} className="markdown-input" {...common} {...register(name)} />
-    </div>
+    </>
   );
 }
 
@@ -265,13 +233,7 @@ function FileField({
     setBusy(true);
     setMessage('');
     try {
-      const body = new FormData();
-      body.set('file', file);
-      body.set('bucket', 'public-assets');
-      const res = await fetch('/api/admin/media-upload', { method: 'POST', body });
-      const result = await res.json().catch(() => ({ error: 'Upload failed. Please try again.' }));
-      if (!res.ok) throw new Error(result.error);
-      onChange(result.url);
+      onChange(await uploadPublicFile(file));
       setMessage('Uploaded. Save to keep it here.');
     } catch (e) {
       setMessage(e instanceof Error ? e.message : 'Upload failed. Please try again.');

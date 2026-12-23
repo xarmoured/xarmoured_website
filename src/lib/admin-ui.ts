@@ -5,7 +5,7 @@ import { slugify, type Field } from './modules';
  * How the admin explains itself: plain labels, help text and which controls to show. The stored
  * fields and their validation stay in ./modules; nothing here changes what is saved.
  */
-type Guide = { label?: string; help?: string; hidden?: boolean };
+type Guide = { label?: string; help?: string; hidden?: boolean; section?: string };
 const HTTPS = 'Paste the full link.';
 const shared: Record<string, Guide> = {
   seo_title: {
@@ -20,12 +20,24 @@ const shared: Record<string, Guide> = {
     label: 'Image when shared',
     help: 'Shown when someone shares the page on LinkedIn, WhatsApp or X. Best size: 1200 × 630.',
   },
-  order: { label: 'Position in the list', help: 'Lower numbers come first.' },
-  featured: { label: 'Feature this', help: 'Give it priority where the website highlights items.' },
-  tags: { label: 'Tags', help: 'Separate with commas.' },
-  related_services: { label: 'Related services', help: 'Tick the services to link to.' },
-  related_research: { label: 'Related research', help: 'Tick the research to link to.' },
-  publication_date: { help: 'The date readers see.' },
+  order: { label: 'Position in the list', help: 'Lower numbers come first.', section: 'Options' },
+  featured: {
+    label: 'Feature this',
+    help: 'Give it priority where the website highlights items.',
+    section: 'Options',
+  },
+  tags: { label: 'Tags', help: 'Separate with commas.', section: 'Options' },
+  related_services: {
+    label: 'Related services',
+    help: 'Tick the services to link to.',
+    section: 'Options',
+  },
+  related_research: {
+    label: 'Related research',
+    help: 'Tick the research to link to.',
+    section: 'Options',
+  },
+  publication_date: { help: 'The date readers see.', section: 'Options' },
 };
 const guides: Record<string, Record<string, Guide>> = {
   pages: {
@@ -34,7 +46,7 @@ const guides: Record<string, Record<string, Guide>> = {
       label: 'Main heading',
       help: 'The large text at the top. A new line starts a new line on the page.',
     },
-    summary: { label: 'Text under the heading' },
+    summary: { label: 'Introduction', help: 'One or two sentences under the heading.' },
     content: {
       label: 'Page text',
       help: 'Leave empty to keep the built-in text, where the page has some.',
@@ -60,17 +72,22 @@ const guides: Record<string, Record<string, Guide>> = {
     },
     testing_areas: { label: 'What we test', help: 'One per line. Needed to publish.' },
     capability_group: { hidden: true },
+    icon: { hidden: true },
+    category: { section: 'Options' },
+    timeline: { section: 'Overview' },
     features: { hidden: true },
     faq_ids: { label: 'Questions on this page', help: 'Tick the FAQs to show.' },
   },
   research: {
-    category: { label: 'Type' },
+    category: { label: 'Type', section: 'Options' },
+    content: { label: 'Text', section: 'Overview' },
+    references: { label: 'References', help: 'One link per line.', section: 'Options' },
+    researcher: { section: 'Options' },
     disclosure: {
       label: 'Disclosure status',
       help: 'Research can only be published when this is “public”.',
     },
     discovered_at: { help: 'For your records. Not shown on the website.' },
-    references: { label: 'References', help: 'One link per line.' },
     cvss: { label: 'CVSS score', help: 'From 0 to 10.' },
   },
   jobs: {
@@ -101,7 +118,12 @@ const guides: Record<string, Record<string, Guide>> = {
     },
   },
   reports: { file: { label: 'Report file', help: 'Upload the PDF or pick one from the library.' } },
-  resources: { download: { label: 'File to download', help: 'Optional.' } },
+  resources: {
+    category: { label: 'Type', section: 'Options' },
+    content: { label: 'Text', section: 'Overview' },
+    download: { label: 'File to download', help: 'Optional.', section: 'Options' },
+  },
+  industries: { content: { label: 'Text', section: 'Overview' } },
   case_studies: {
     visibility: {
       help: 'Choose “public” before publishing, and only with the client’s permission.',
@@ -176,7 +198,10 @@ const SECTIONS: Record<string, string> = {
   Features: 'Website features',
   'Email templates': 'Email wording',
   Related: 'Related content',
+  Options: 'More options',
 };
+/** Sections that start closed, because most edits never need them. */
+export const COLLAPSED = ['Options', 'SEO', 'Lifecycle'];
 export const sectionLabel = (section: string) => SECTIONS[section] || section;
 const sentence = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
@@ -196,7 +221,16 @@ export function guideField(
     if (module === 'pages' && HOME_ONLY.test(field.key))
       if (slug !== 'home' || HOME_UNUSED.test(field.key)) return null;
   }
-  return { ...field, label: guide.label || sentence(field.label), help: guide.help || field.help };
+  // On an ordinary page the text is the page, so it sits right under the title.
+  const page = module === 'pages' && slug !== 'home';
+  const section = page && field.key === 'content' ? 'Overview' : guide.section;
+  return {
+    ...field,
+    label: guide.label || sentence(field.label),
+    // A new page has no built-in text to fall back on.
+    help: page && field.key === 'content' && !slug ? undefined : guide.help || field.help,
+    section: section || field.section,
+  };
 }
 
 /** Modules whose slug is part of a public address. Elsewhere the slug is only an internal name. */

@@ -4448,48 +4448,211 @@ dialog[open] {
 .slug-warning {
   margin: 12px 0 0;
 }
-.text-tools {
+.rich-text {
+  margin-top: 8px;
+  border: 1px solid var(--border-strong);
+  border-radius: 8px;
+  background: var(--background);
+}
+.rich-text:focus-within {
+  border-color: var(--accent);
+}
+.rich-loading {
+  padding: 18px 20px;
+}
+.rich-head {
+  position: sticky;
+  top: 188px;
+  z-index: 5;
+  border-radius: 8px 8px 0 0;
+  background: var(--surface-1);
+}
+.rich-tools {
   display: flex;
   flex-wrap: wrap;
-  gap: 4px;
-  margin-top: 8px;
-  padding: 5px;
-  border: 1px solid var(--border-strong);
-  border-bottom: 0;
-  border-radius: 7px 7px 0 0;
+  align-items: center;
+  gap: 2px;
+  padding: 6px;
+  border-bottom: 1px solid var(--border-strong);
+  border-radius: 8px 8px 0 0;
   background: var(--surface-2);
 }
-.text-tools button {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 7px;
-  min-width: 38px;
-  min-height: 38px;
-  border-radius: 5px;
+.rich-tools button {
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  border-radius: 6px;
   color: var(--text-secondary);
 }
-.text-tools button:hover:not(:disabled) {
+.rich-tools button:hover:not(:disabled) {
   background: var(--surface-3);
   color: var(--text-primary);
 }
-.text-toggle {
+.rich-tools button[aria-pressed='true']:not(:disabled) {
+  background: var(--accent);
+  color: #211711;
+}
+.editor-form .rich-tools select {
+  width: auto;
+  min-height: 38px;
+  margin: 0 6px 0 0;
+  padding: 4px 10px;
+  font-size: 15px;
+}
+.rich-history {
+  display: flex;
   margin-left: auto;
-  padding: 0 12px;
+}
+.rich-panel {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 10px;
+  padding: 12px;
+  border-bottom: 1px solid var(--border-strong);
+  background: var(--surface-1);
+}
+.rich-panel > input,
+.rich-panel > label {
+  flex: 1 1 260px;
+  margin: 0 !important;
+}
+.rich-panel .asset-list {
+  flex-basis: 100%;
+  margin: 0;
+}
+.rich-panel p {
   font-size: 14px;
 }
-.text-editor textarea.markdown-input,
-.text-preview {
+.rich-message {
+  padding: 10px 16px;
+  color: var(--text-secondary);
+  font-size: 14px;
+}
+.rich-content {
+  min-height: 150px;
+  padding: 18px 20px;
+  outline: none;
+  font-size: 17px;
+  line-height: 1.7;
+  overflow-wrap: anywhere;
+}
+.rich-content > * + * {
+  margin-top: 14px;
+}
+.rich-content > :first-child {
+  margin-top: 0;
+}
+.rich-content p,
+.rich-content li {
+  color: var(--text-primary);
+  font-size: 17px;
+}
+.rich-content h2 {
+  margin-top: 28px;
+  font-size: 26px;
+}
+.rich-content h3,
+.rich-content h4 {
+  margin-top: 22px;
+  font-size: 21px;
+}
+.rich-content ul,
+.rich-content ol {
+  padding-left: 24px;
+}
+.rich-content ul {
+  list-style: disc;
+}
+.rich-content ol {
+  list-style: decimal;
+}
+.rich-content li > p {
   margin: 0;
-  border-radius: 0 0 7px 7px;
-  font-family: var(--font-sans);
 }
-.text-preview {
-  min-height: 160px;
-  padding: 16px;
-  border: 1px solid var(--border-strong);
-  background: var(--background);
+.rich-content a {
+  color: var(--accent);
+  text-decoration: underline;
 }
+.rich-content blockquote {
+  padding-left: 18px;
+  border-left: 3px solid var(--accent);
+}
+.rich-content img {
+  max-width: 100%;
+  border-radius: 6px;
+}
+.rich-content img.ProseMirror-selectednode {
+  outline: 3px solid var(--accent);
+}
+.rich-content hr {
+  margin: 24px 0;
+  border: 0;
+  border-top: 1px solid var(--border-strong);
+}
+.rich-content p.is-editor-empty:first-child::before {
+  float: left;
+  height: 0;
+  color: var(--text-muted);
+  content: attr(data-placeholder);
+  pointer-events: none;
+}
+.title-field input:not([type='checkbox']):not([type='file']) {
+  padding: 12px 16px;
+  font-size: 24px;
+  font-weight: 600;
+}
+.title-field {
+  margin-bottom: 10px;
+}
+.address-line {
+  margin-bottom: 28px;
+  color: var(--text-muted);
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+.address-line strong {
+  color: var(--text-primary);
+  font-weight: 500;
+}
+.address-line button {
+  min-height: 32px;
+  padding: 0 10px;
+  color: var(--accent);
+  font-size: 14px;
+  text-decoration: underline;
+}
+.editor-section > .section-toggle {
+  margin: 0;
+}
+.section-toggle button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  padding: 0 0 18px;
+  font: inherit;
+  text-align: left;
+}
+.section-toggle svg {
+  transition: transform 0.16s;
+}
+.section-toggle [aria-expanded='true'] svg {
+  transform: rotate(180deg);
+}
+@media (max-width: 640px) {
+  .rich-head {
+    top: 60px;
+  }
+  .rich-tools button {
+    width: 36px;
+  }
+  .rich-content {
+    padding: 14px;
+  }
+}
+
 .file-field > img {
   display: block;
   max-width: 220px;

@@ -6,6 +6,7 @@ import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { modules, recordSchema, slugify, type Field, type RecordData } from '@/lib/modules';
 import {
+  COLLAPSED,
   LIVE,
   REVIEWED,
   addressPrefix,
@@ -25,6 +26,7 @@ import { RecordActions } from './record-actions';
 import { AdminField, type Asset, type Choice } from './admin-field';
 import {
   ArrowLeft,
+  ChevronDown,
   ArrowUpRight,
   Save,
   Check,
@@ -85,8 +87,19 @@ export function Editor({
     () =>
       config.fields
         .map((f) => guideField(module, f, record?.slug))
-        .filter((f): f is Field => Boolean(f) && f!.key !== 'resume_path'),
-    [config, module, record?.slug]
+        .filter((f): f is Field => Boolean(f) && f!.key !== 'resume_path')
+        // Most pages use their title as the heading; a different one is the exception.
+        .map((f) =>
+          module === 'pages' && f.key === 'headline' && !record?.data.headline
+            ? {
+                ...f,
+                label: 'A different heading on the page',
+                help: 'Leave empty to show the title.',
+                section: 'Options',
+              }
+            : f
+        ),
+    [config, module, record?.slug, record?.data.headline]
   );
   const original: Record<string, any> = record?.data ?? defaultData;
   const [initial] = useState(() => {
@@ -112,10 +125,20 @@ export function Editor({
     formState: { errors, isDirty },
   } = useForm<any>({ resolver: zodResolver(recordSchema(module)), defaultValues: initial });
   const values = watch();
-  const sections = useMemo(
-    () => Array.from(new Set(fields.map((f) => f.section || 'Overview'))),
-    [fields]
-  );
+  const sections = useMemo(() => {
+    const all = Array.from(new Set(['Overview', ...fields.map((f) => f.section || 'Overview')]));
+    const used = all.filter(
+      (s) => (s === 'Overview' && !singleton) || fields.some((f) => (f.section || 'Overview') === s)
+    );
+    return [
+      ...used.filter((s) => !COLLAPSED.includes(s)),
+      ...used.filter((s) => COLLAPSED.includes(s)),
+    ];
+  }, [fields, singleton]);
+  const [opened, setOpened] = useState<string[]>([]);
+  const [editAddress, setEditAddress] = useState(false);
+  const isOpen = (s: string) => singleton || !COLLAPSED.includes(s) || opened.includes(s);
+  const open = (s: string) => setOpened((now) => (now.includes(s) ? now : [...now, s]));
   // Text typed before the page has finished loading would be mixed with the stored text.
   const [ready, setReady] = useState(false);
   useEffect(() => setReady(true), []);
@@ -233,8 +256,13 @@ export function Editor({
     setConfirm('');
     setReviewing(false);
     setError(`${label || 'Please check the form'}: ${detail || 'check this field.'}`);
+    const section = fields.find((f) => f.key === key)?.section;
+    if (section) open(section);
     // React Hook Form focuses registered fields itself; ticked lists have no focusable input.
-    if (key) document.getElementById(`field-${key}`)?.scrollIntoView({ block: 'center' });
+    if (key)
+      requestAnimationFrame(() =>
+        document.getElementById(`field-${key}`)?.scrollIntoView({ block: 'center' })
+      );
   };
   /** Validates with the new status, then runs the next step. */
   const withStatus = (next: string, then: (v: any) => void) =>
@@ -347,9 +375,12 @@ export function Editor({
   ];
   const others = config.statuses.filter((s) => s !== status && !LIVE.includes(s));
   const jump = (s: string) => {
-    const el = document.getElementById(`section-${slugify(s)}`);
-    el?.scrollIntoView({ block: 'start' });
-    el?.focus({ preventScroll: true });
+    open(s);
+    requestAnimationFrame(() => {
+      const el = document.getElementById(`section-${slugify(s)}`);
+      el?.scrollIntoView({ block: 'start' });
+      el?.focus({ preventScroll: true });
+    });
   };
   const slugChanged = Boolean(record) && saved.slug !== values.slug;
   return (
@@ -390,6 +421,16 @@ export function Editor({
               View on website
             </a>
           )}
+          {currentId && !isLive && prefix && (
+            <a
+              className="button secondary compact"
+              target="_blank"
+              href={`${viewPath(module, saved.slug)}?preview=true`}
+            >
+              <ArrowUpRight size={16} />
+              Preview
+            </a>
+          )}
           {writable && (
             <button
               type="button"
@@ -422,7 +463,7 @@ export function Editor({
           </div>
         )}
       </div>
-      {sections.length > 2 && (
+      {sections.length > 3 && (
         <nav className="section-nav" aria-label="Sections on this page">
           {sections.map((s) => (
             <button type="button" key={s} onClick={() => jump(s)}>
@@ -442,94 +483,125 @@ export function Editor({
                 tabIndex={-1}
                 aria-labelledby={`heading-${slugify(s)}`}
               >
-                <h2 id={`heading-${slugify(s)}`}>{sectionLabel(s)}</h2>
-                {i === 0 && !singleton && (
-                  <div className="field">
-                    <label htmlFor="field-title">{TITLES[module] || 'Title'}</label>
-                    <input
-                      id="field-title"
-                      defaultValue={initial.title}
-                      aria-describedby="field-title-error"
-                      {...register('title', {
-                        onChange: (e) => {
-                          if (!record && prefix) setValue('slug', slugify(e.target.value));
-                        },
-                      })}
-                    />
-                    <span id="field-title-error" className="error-text">
-                      {errors.title?.message as string}
-                    </span>
-                  </div>
-                )}
-                {i === 0 && prefix && !isHome && (
-                  <div className="field">
-                    <label htmlFor="field-slug">Page address</label>
-                    <small id="field-slug-help" className="field-help">
-                      Filled in from the title. Small letters, numbers and hyphens only.
-                    </small>
-                    <div className="address-input">
-                      <span>{prefix}</span>
-                      <input
-                        id="field-slug"
-                        defaultValue={initial.slug}
-                        aria-describedby="field-slug-help field-slug-error"
-                        {...register('slug')}
-                      />
-                    </div>
-                    <span id="field-slug-error" className="error-text">
-                      {errors.slug?.message as string}
-                    </span>
-                    {slugChanged && (
-                      <div className="slug-warning">
-                        <AlertTriangle size={17} />
-                        <span>Links to the old address will stop working.</span>
-                        <label>
-                          <input
-                            type="checkbox"
-                            checked={redirect}
-                            onChange={(e) => setRedirect(e.target.checked)}
-                          />
-                          Send visitors from the old address to the new one
-                        </label>
-                      </div>
-                    )}
-                  </div>
-                )}
-                {fields
-                  .filter((f) => (f.section || 'Overview') === s)
-                  .map((f) => (
-                    <AdminField
-                      key={f.key}
-                      field={f}
-                      value={values.data?.[f.key]}
-                      error={(errors.data as any)?.[f.key]?.message}
-                      register={register}
-                      onChange={(v) =>
-                        setValue(`data.${f.key}`, v, { shouldDirty: true, shouldValidate: true })
+                {COLLAPSED.includes(s) && !singleton ? (
+                  <h2 id={`heading-${slugify(s)}`} className="section-toggle">
+                    <button
+                      type="button"
+                      aria-expanded={isOpen(s)}
+                      onClick={() =>
+                        isOpen(s) ? setOpened(opened.filter((o) => o !== s)) : open(s)
                       }
-                      choices={choices[f.key]}
-                      assets={assets}
-                      canUpload={canUpload}
-                      locked={module === 'media' && Boolean(record) && f.key === 'bucket'}
-                    />
-                  ))}
-                {(s === 'SEO' || module === 'seo') && (
-                  <div className="serp-preview">
-                    <span className="eyebrow">How it can look in Google</span>
-                    <small>
-                      {module === 'seo'
-                        ? values.data.site_url || 'xarmoured.tech'
-                        : `xarmoured.tech${(viewPath(module, values.slug) || '/').replaceAll('/', ' › ')}`}
-                    </small>
-                    <h3>{values.data.seo_title || values.title}</h3>
-                    <p>
-                      {values.data.seo_description ||
-                        values.data.summary ||
-                        values.data.description ||
-                        'Add a clear description of this page.'}
-                    </p>
-                  </div>
+                    >
+                      <span>{sectionLabel(s)}</span>
+                      <ChevronDown size={18} />
+                    </button>
+                  </h2>
+                ) : (
+                  <h2 id={`heading-${slugify(s)}`} className={i === 0 && prefix ? 'sr-only' : ''}>
+                    {sectionLabel(s)}
+                  </h2>
                 )}
+                <div className="section-body" hidden={!isOpen(s)}>
+                  {i === 0 && !singleton && (
+                    <div className={`field ${prefix ? 'title-field' : ''}`}>
+                      <label htmlFor="field-title">{TITLES[module] || 'Title'}</label>
+                      <input
+                        id="field-title"
+                        defaultValue={initial.title}
+                        aria-describedby="field-title-error"
+                        {...register('title', {
+                          onChange: (e) => {
+                            if (!record && prefix) setValue('slug', slugify(e.target.value));
+                          },
+                        })}
+                      />
+                      <span id="field-title-error" className="error-text">
+                        {errors.title?.message as string}
+                      </span>
+                    </div>
+                  )}
+                  {i === 0 &&
+                    prefix &&
+                    !isHome &&
+                    (!editAddress && !slugChanged && !errors.slug ? (
+                      <p className="address-line">
+                        xarmoured.tech{prefix}
+                        <strong>{values.slug || '…'}</strong>
+                        <button type="button" onClick={() => setEditAddress(true)}>
+                          Change address
+                        </button>
+                      </p>
+                    ) : (
+                      <div className="field">
+                        <label htmlFor="field-slug">Page address</label>
+                        <small id="field-slug-help" className="field-help">
+                          Small letters, numbers and hyphens only.
+                        </small>
+                        <div className="address-input">
+                          <span>{prefix}</span>
+                          <input
+                            id="field-slug"
+                            defaultValue={values.slug}
+                            aria-describedby="field-slug-help field-slug-error"
+                            {...register('slug')}
+                          />
+                        </div>
+                        <span id="field-slug-error" className="error-text">
+                          {errors.slug?.message as string}
+                        </span>
+                        {slugChanged && (
+                          <div className="slug-warning">
+                            <AlertTriangle size={17} />
+                            <span>Links to the old address will stop working.</span>
+                            <label>
+                              <input
+                                type="checkbox"
+                                checked={redirect}
+                                onChange={(e) => setRedirect(e.target.checked)}
+                              />
+                              Send visitors from the old address to the new one
+                            </label>
+                          </div>
+                        )}
+                      </div>
+                    ))}
+                  {fields
+                    .filter((f) => (f.section || 'Overview') === s)
+                    .map((f) => (
+                      <AdminField
+                        key={f.key}
+                        field={f}
+                        value={values.data?.[f.key]}
+                        error={(errors.data as any)?.[f.key]?.message}
+                        register={register}
+                        onChange={(v) =>
+                          setValue(`data.${f.key}`, v, { shouldDirty: true, shouldValidate: true })
+                        }
+                        choices={choices[f.key]}
+                        assets={assets}
+                        canUpload={canUpload}
+                        editable={ready && writable && !busy}
+                        locked={module === 'media' && Boolean(record) && f.key === 'bucket'}
+                      />
+                    ))}
+                  {(s === 'SEO' || module === 'seo') && (
+                    <div className="serp-preview">
+                      <span className="eyebrow">How it can look in Google</span>
+                      <small>
+                        {module === 'seo'
+                          ? values.data.site_url || 'xarmoured.tech'
+                          : `xarmoured.tech${(viewPath(module, values.slug) || '/').replaceAll('/', ' › ')}`}
+                      </small>
+                      <h3>{values.data.seo_title || values.title}</h3>
+                      <p>
+                        {values.data.seo_description ||
+                          values.data.summary ||
+                          values.data.description ||
+                          'Add a clear description of this page.'}
+                      </p>
+                    </div>
+                  )}
+                </div>
               </section>
             ))}
           </fieldset>
