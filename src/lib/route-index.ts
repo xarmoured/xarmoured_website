@@ -1,3 +1,4 @@
+import { INDEXNOW_KEY } from './indexnow';
 /**
  * Public route validity, used by the proxy to return a real HTTP 404.
  *
@@ -73,7 +74,7 @@ const CODE_ROUTES = new Set([
 const SKIP = ['/admin', '/api', '/auth', '/_next', '/.well-known'];
 
 /** Files served from `public/`. tests/routing.test.ts keeps this list equal to the folder. */
-export const PUBLIC_FILES = ['/logo.png', '/og-image.jpg'];
+export const PUBLIC_FILES = ['/logo.png', '/og-image.jpg', `/${INDEXNOW_KEY}.txt`];
 
 /**
  * File-like routes rendered by src/app: route handlers and metadata files (icons). Exact, so a

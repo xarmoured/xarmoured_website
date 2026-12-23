@@ -1,8 +1,17 @@
-import { NextResponse } from 'next/server';
+import { after, NextResponse } from 'next/server';
 import { revalidatePath } from 'next/cache';
 import { revalidatePublic } from '@/lib/public-data';
+import { changedPaths, notifyIndexNow } from '@/lib/indexnow';
 import { modules, recordSchema, can } from '@/lib/modules';
-import { currentUser, isDemo, demoChange, listRecords, supabase } from '@/lib/server';
+import { siteOrigin } from '@/lib/seo';
+import {
+  currentUser,
+  isDemo,
+  demoChange,
+  listRecords,
+  publicVisible,
+  supabase,
+} from '@/lib/server';
 export async function POST(req: Request, { params }: { params: Promise<{ module: string }> }) {
   const { module } = await params;
   const user = await currentUser();
@@ -183,6 +192,13 @@ export async function POST(req: Request, { params }: { params: Promise<{ module:
       }
     }
     const saved = (await listRecords(module)).find((r) => r.id === id);
+    // Search engines hear only about versions visitors could see, before or after this save.
+    const paths = changedPaths(
+      module,
+      existing && publicVisible(module, existing) ? existing : undefined,
+      saved && publicVisible(module, saved) ? saved : undefined
+    );
+    if (paths.length) after(async () => notifyIndexNow(await siteOrigin(), paths));
     // A slug change can also create a redirect record.
     revalidatePublic(module, 'redirects');
     revalidatePath('/', 'layout');

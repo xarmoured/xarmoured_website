@@ -1,11 +1,14 @@
 'use client';
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
 import { usePathname } from 'next/navigation';
+import { trafficSource } from '@/lib/traffic-source';
 import type { ButtonEvent } from './v2/button';
 /** Click events a data-event attribute may send; anything else is ignored. */
 const TRACKED_EVENTS = new Set<string>(['booking_click'] satisfies ButtonEvent[]);
 export function AnalyticsTracker() {
   const path = usePathname();
+  // document.referrer stays the same during in-site navigation, so only the first view uses it.
+  const landed = useRef(false);
   useEffect(() => {
     if (new URLSearchParams(window.location.search).get('preview') === 'true') return;
     const event =
@@ -20,10 +23,14 @@ export function AnalyticsTracker() {
               : path.startsWith('/careers')
                 ? 'careers_view'
                 : 'page_view';
+    const source = landed.current
+      ? undefined
+      : trafficSource(document.referrer, window.location.hostname, window.location.search);
+    landed.current = true;
     fetch('/api/events', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ event, path }),
+      body: JSON.stringify({ event, path, source }),
       keepalive: true,
     }).catch(() => {});
   }, [path]);
