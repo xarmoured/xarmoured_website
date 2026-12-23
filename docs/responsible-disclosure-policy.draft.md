@@ -18,7 +18,8 @@ How to publish (three independent switches, all required):
    by design until the configuration is complete and unexpired.
 
 The page already states, in code that the CMS cannot remove, that Xarmoured does not currently
-operate a paid bug bounty program and that the page does not authorize testing.
+operate a paid bug bounty program. When a policy is shown, the fixed text defers to its scope for what
+may be tested; without one it says that the page does not authorize testing (`src/lib/disclosure-text.ts`).
 
 ---
 

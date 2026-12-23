@@ -14,6 +14,7 @@ import { ButtonLink, ServiceIcon, Status } from '@/components/ui';
 import { Markdown } from '@/components/markdown';
 import { SubmissionForm } from '@/components/submission-form';
 import { ProcessTimeline, ReportPreview, PublicationList } from '@/components/public-experiences';
+import { disclosureText } from '@/lib/disclosure-text';
 import { lifecycle } from '@/lib/lifecycle';
 import { enquiryTopics, researchAttribution } from '@/lib/capabilities';
 import { ProtocolPage, PartnersPage, SolutionsPage } from '@/components/company-pages';
@@ -439,6 +440,7 @@ export default async function PublicPage({
           />
         </>
       );
+    const fixedText = disclosureText(Boolean(policy?.data.content));
     return (
       <div className="wrap section narrow">
         {previewBanner}
@@ -481,17 +483,10 @@ export default async function PublicPage({
         </div>
         <div className="xa-service-section">
           <h2>Respect the boundary.</h2>
-          <p>
-            This page does not authorize testing. Avoid accessing other people's data, service
-            disruption, social engineering or testing third-party systems. Do not include secrets in
-            an initial message.
-          </p>
+          <p>{fixedText.boundary}</p>
         </div>
         {policy?.data.content && <Markdown>{policy.data.content}</Markdown>}
-        <p>
-          Xarmoured does not currently operate a paid bug bounty program. This page does not offer
-          rewards, guaranteed response or remediation deadlines, or authorization to test systems.
-        </p>
+        <p>{fixedText.closing}</p>
       </div>
     );
   }
