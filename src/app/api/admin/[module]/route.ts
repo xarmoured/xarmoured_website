@@ -60,7 +60,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ module:
       );
     const record = parsed.data;
     if (module === 'pages' && existing?.slug === 'home' && record.slug !== 'home')
-      throw new Error('The homepage slug is fixed. Edit its content instead.');
+      throw new Error('The homepage address is fixed. Edit its content instead.');
     if (module === 'media' && existing) {
       for (const key of ['bucket', 'path', 'mime', 'size']) record.data[key] = existing.data[key];
       if (record.data.bucket === 'private-internal' && record.status === 'published')
@@ -85,7 +85,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ module:
     }
     const all = await listRecords(module);
     if (all.some((r) => r.slug === record.slug && r.id !== body.id))
-      throw new Error('That slug is already in use.');
+      throw new Error('That page address is already in use. Choose another one.');
     if (module === 'redirects') {
       const redirects = all.filter((r) => r.id !== body.id && r.status === 'published');
       let next = record.data.to;

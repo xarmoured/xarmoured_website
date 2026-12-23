@@ -79,7 +79,7 @@ export const modules: Record<string, Module> = {
   },
   research: {
     label: 'Research',
-    singular: 'Research entry',
+    singular: 'Research',
     description: 'Original work. Responsible disclosure. Lasting impact.',
     statuses: ['draft', 'published', 'archived'],
     publicPath: '/research',
@@ -296,7 +296,7 @@ export const modules: Record<string, Module> = {
     ],
   },
   applications: {
-    label: 'Applications',
+    label: 'Job applications',
     singular: 'Application',
     description: 'Find the people who see what others miss.',
     statuses: [
@@ -327,8 +327,8 @@ export const modules: Record<string, Module> = {
     ],
   },
   navigation: {
-    label: 'Navigation',
-    singular: 'Navigation link',
+    label: 'Menu links',
+    singular: 'Menu link',
     description: 'Keep the next step intuitive.',
     statuses: ['published', 'inactive'],
     fields: [
@@ -441,8 +441,8 @@ export const modules: Record<string, Module> = {
     ],
   },
   media: {
-    label: 'Media',
-    singular: 'Asset',
+    label: 'Images and files',
+    singular: 'File',
     description: 'Your assets, organized and protected.',
     statuses: ['published', 'private', 'archived'],
     fields: [
@@ -460,8 +460,8 @@ export const modules: Record<string, Module> = {
     fields: [f('summary', 'Summary', 'textarea'), f('order', 'Display order', 'number')],
   },
   resources: {
-    label: 'Resources',
-    singular: 'Resource',
+    label: 'Articles and guides',
+    singular: 'Article or guide',
     description: 'Publish reviewed articles, guides and downloads.',
     statuses: ['draft', 'published', 'archived'],
     publicPath: '/resources',
@@ -603,10 +603,17 @@ export function recordSchema(module: string) {
   if (!config) throw new Error('Unknown module');
   return z
     .object({
-      title: z.string().trim().min(2).max(180),
+      title: z
+        .string()
+        .trim()
+        .min(2, 'Enter at least 2 characters.')
+        .max(180, 'Use up to 180 characters.'),
       slug: z
         .string()
-        .regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/)
+        .regex(
+          /^[a-z0-9]+(?:-[a-z0-9]+)*$/,
+          'Use small letters, numbers and hyphens, for example api-testing.'
+        )
         .max(180),
       status: z.enum(config.statuses as [string, ...string[]]),
       data: z.record(

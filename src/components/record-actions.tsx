@@ -39,7 +39,7 @@ export function RecordActions({
       {['jobs', 'research', 'services'].includes(module) && (
         <button className="aside-action" disabled={pending} onClick={() => action('duplicate')}>
           <Copy size={15} />
-          Duplicate as draft
+          Make a copy as a draft
         </button>
       )}
       {unread && (

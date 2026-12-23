@@ -13,10 +13,8 @@ test.describe.serial('Owner workflows in explicitly isolated development demo', 
     await page.getByRole('button', { name: 'Save draft', exact: true }).click();
     await expect(page).toHaveURL(/\/admin\/jobs\/(?!new)[^/]+$/);
     jobUrl = page.url();
-    await page.getByRole('button', { name: 'Preview', exact: true }).click();
-    await page.getByRole('button', { name: 'Mark preview reviewed' }).click();
     await page.getByRole('button', { name: 'Open applications', exact: true }).click();
-    await page.getByRole('button', { name: 'Publish', exact: true }).click();
+    await page.getByRole('button', { name: 'Open applications now', exact: true }).click();
     await expect(page.getByRole('status')).toContainText('published successfully');
     await page.goto('/careers');
     await expect(
@@ -86,10 +84,7 @@ test.describe.serial('Owner workflows in explicitly isolated development demo', 
     await page
       .getByRole('combobox', { name: 'Disclosure status', exact: true })
       .selectOption('embargoed');
-    await page.getByRole('button', { name: 'Preview', exact: true }).click();
-    await page.getByRole('button', { name: 'Mark preview reviewed' }).click();
-    await page.getByRole('button', { name: 'Publish content', exact: true }).click();
-    await page.getByRole('dialog').getByRole('button', { name: 'Publish', exact: true }).click();
+    await page.getByRole('button', { name: 'Publish', exact: true }).click();
     await expect(
       page.getByRole('alert').filter({ hasText: 'Only PUBLIC disclosure research' })
     ).toContainText('Only PUBLIC disclosure research can be published.');
@@ -97,7 +92,6 @@ test.describe.serial('Owner workflows in explicitly isolated development demo', 
     await page
       .getByRole('combobox', { name: 'Disclosure status', exact: true })
       .selectOption('public');
-    await page.getByRole('button', { name: 'Overview', exact: true }).click();
     await page
       .getByLabel('Summary', { exact: true })
       .fill('DEMO · Responsible-disclosure publication test.');
@@ -107,10 +101,8 @@ test.describe.serial('Owner workflows in explicitly isolated development demo', 
       .fill(
         '## DEMO advisory\nThis is fictional development content used to verify the publishing workflow.\n\n```js\nconst scope = "DEMO";\n```'
       );
-    await page.getByRole('button', { name: 'Preview', exact: true }).click();
-    await page.getByRole('button', { name: 'Mark preview reviewed' }).click();
-    await page.getByRole('button', { name: 'Publish content', exact: true }).click();
-    await page.getByRole('dialog').getByRole('button', { name: 'Publish', exact: true }).click();
+    await page.getByRole('button', { name: 'Publish', exact: true }).click();
+    await page.getByRole('button', { name: 'Publish now', exact: true }).click();
     await expect(page.getByRole('status')).toContainText('published successfully');
     await page.goto('/research');
     await expect(
@@ -146,6 +138,71 @@ test.describe.serial('Owner workflows in explicitly isolated development demo', 
     await page.keyboard.press('Escape');
     await expect(page.getByRole('dialog')).not.toBeVisible();
   });
+});
+test('updates a live page in two clicks and warns before losing changes', async ({ page }) => {
+  await page.goto('/admin/pages/home');
+  const heading = page.getByLabel('Main heading', { exact: true });
+  const before = await heading.inputValue();
+  await heading.fill('DEMO heading from the admin test');
+  // Leaving with unsaved changes asks first; staying keeps the text.
+  page.once('dialog', (d) => d.dismiss());
+  await page.getByRole('link', { name: 'Services', exact: true }).click();
+  await expect(heading).toHaveValue('DEMO heading from the admin test');
+  await page.getByRole('button', { name: 'Update website', exact: true }).click();
+  await expect(page.locator('.change-list')).toContainText('Main heading');
+  await page.getByRole('button', { name: 'Update website now', exact: true }).click();
+  await expect(page.getByRole('status')).toContainText('published successfully');
+  await page.goto('/');
+  await expect(page.getByRole('heading', { level: 1 })).toContainText(
+    'DEMO heading from the admin test'
+  );
+  await page.goto('/admin/pages/home');
+  await heading.fill(before);
+  await page.getByRole('button', { name: 'Update website', exact: true }).click();
+  await page.getByRole('button', { name: 'Update website now', exact: true }).click();
+  await expect(page.getByRole('status')).toContainText('published successfully');
+});
+test('publishes an FAQ with one button and no technical fields', async ({ page }) => {
+  await page.goto('/admin/faqs/new');
+  await expect(page.getByLabel('Page address')).toHaveCount(0);
+  await page.getByRole('button', { name: 'Publish', exact: true }).click();
+  await expect(page.locator('.toast-message')).toContainText('Question: Enter at least 2');
+  await page.getByLabel('Question', { exact: true }).fill('DEMO · Can I publish an FAQ easily?');
+  await page.getByLabel('Answer', { exact: true }).fill('Yes');
+  await page.getByRole('button', { name: 'Bold', exact: true }).click();
+  await expect(page.getByLabel('Answer', { exact: true })).toHaveValue(/\*\*bold text\*\*/);
+  await page.getByRole('button', { name: 'Publish', exact: true }).click();
+  await expect(page).toHaveURL(/\/admin\/faqs\/(?!new)[^/]+$/);
+  await expect(page.getByRole('status')).toContainText('published successfully');
+  await page.goto('/faq');
+  await expect(page.getByText('DEMO · Can I publish an FAQ easily?').first()).toBeVisible();
+});
+test('settings save pasted links and keep website features on', async ({ page }) => {
+  await page.goto('/admin/settings');
+  await expect(page.getByLabel('Show careers', { exact: true })).toBeChecked();
+  await page.getByLabel('Facebook', { exact: true }).fill('facebook.com/demo-page');
+  await page.getByLabel('Instagram', { exact: true }).focus();
+  await expect(page.getByLabel('Facebook', { exact: true })).toHaveValue(
+    'https://facebook.com/demo-page'
+  );
+  await page.keyboard.press('Control+s');
+  await expect(page.getByRole('status')).toContainText('saved successfully');
+  await page.goto('/careers');
+  await expect(page.locator('a[href="https://facebook.com/demo-page"]').first()).toBeAttached();
+});
+test('admin screens pass automated accessibility checks', async ({ page }) => {
+  test.setTimeout(300000);
+  for (const route of ['/admin', '/admin/pages', '/admin/pages/home', '/admin/settings']) {
+    await page.goto(route);
+    await expect(page.locator('h1').first()).toBeVisible();
+    const result = await new AxeBuilder({ page })
+      .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
+      .analyze();
+    expect(
+      result.violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target).join(' | ')}`),
+      route
+    ).toEqual([]);
+  }
 });
 // One test per width: all 160 page loads do not fit in one 10 minute budget on a small machine.
 for (const width of [375, 768, 1280, 1440, 1920])
@@ -199,7 +256,7 @@ for (const width of [375, 768, 1280, 1440, 1920])
   });
 test('reorders services with accessible controls and saves public ordering', async ({ page }) => {
   await page.goto('/admin/services');
-  await page.getByRole('button', { name: 'Reorder', exact: true }).click();
+  await page.getByRole('button', { name: 'Change order', exact: true }).click();
   const items = page.locator('.content-order li');
   const first = await items.first().locator('strong').innerText();
   await items

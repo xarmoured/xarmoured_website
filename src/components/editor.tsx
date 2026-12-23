@@ -4,17 +4,30 @@ import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { modules, recordSchema, slugify, type RecordData } from '@/lib/modules';
+import { modules, recordSchema, slugify, type Field, type RecordData } from '@/lib/modules';
+import {
+  LIVE,
+  REVIEWED,
+  addressPrefix,
+  dataToSave,
+  editorData,
+  guideField,
+  internalSlug,
+  noun,
+  sectionLabel,
+  statusAction,
+  statusMeaning,
+  viewPath,
+} from '@/lib/admin-ui';
 import { Status } from './ui';
 import { Markdown } from './markdown';
 import { RecordActions } from './record-actions';
+import { AdminField, type Asset, type Choice } from './admin-field';
 import {
   ArrowLeft,
   ArrowUpRight,
   Save,
-  Eye,
   Check,
-  Archive,
   Copy,
   Mail,
   Clock,
@@ -26,13 +39,26 @@ import {
 } from 'lucide-react';
 type Timeline = { id: string; action: string; created_at: string; metadata?: Record<string, any> };
 type Note = { id: string; body: string; created_at: string; created_by?: string };
+const TITLES: Record<string, string> = {
+  faqs: 'Question',
+  team: 'Name',
+  navigation: 'Link text',
+  media: 'File name',
+  redirects: 'Name (only your team sees this)',
+  leads: 'Record title',
+  applications: 'Record title',
+};
+// Carries "saved" across the change of address after a first save, which remounts the editor.
+const FLASH = 'admin-saved';
 export function Editor({
   module,
   record,
   writable,
   notes = [],
   timeline = [],
-  relatedFaqs = [],
+  choices = {},
+  assets = [],
+  canUpload = false,
   defaultData = {},
 }: {
   module: string;
@@ -40,111 +66,148 @@ export function Editor({
   writable: boolean;
   notes?: Note[];
   timeline?: Timeline[];
-  relatedFaqs?: RecordData[];
+  /** Records to tick in fields that link to other content. */
+  choices?: Record<string, Choice[]>;
+  assets?: Asset[];
+  canUpload?: boolean;
   defaultData?: Record<string, unknown>;
 }) {
   const config = modules[module];
   const router = useRouter();
   const business = ['leads', 'applications'].includes(module);
-  const draft = record
-    ? {
-        ...record,
-        data: Object.fromEntries(
-          Object.entries({
-            ...(module === 'pages'
-              ? Object.fromEntries(
-                  config.fields
-                    .filter((f) => f.key.startsWith('show_') && f.key !== 'show_labs')
-                    .map((f) => [f.key, true])
-                )
-              : {}),
-            ...record.data,
-          }).filter(([key]) => !['notes'].includes(key))
-        ),
-      }
-    : {
-        title: module === 'settings' ? 'Website settings' : module === 'seo' ? 'Global SEO' : '',
-        slug: module === 'settings' ? 'site' : module === 'seo' ? 'global' : '',
-        status: config.statuses[0],
-        data: defaultData,
-      };
+  const singleton = ['settings', 'seo'].includes(module);
+  const prefix = addressPrefix(module);
+  const live = config.statuses.find((s) => LIVE.includes(s));
+  // Leads, applications and notifications are worked through, not published.
+  const publishes = !singleton && !business && Boolean(live) && module !== 'media';
+  const isHome = module === 'pages' && record?.slug === 'home';
+  const fields = useMemo(
+    () =>
+      config.fields
+        .map((f) => guideField(module, f, record?.slug))
+        .filter((f): f is Field => Boolean(f) && f!.key !== 'resume_path'),
+    [config, module, record?.slug]
+  );
+  const original: Record<string, any> = record?.data ?? defaultData;
+  const [initial] = useState(() => {
+    const data = { ...original };
+    delete data.notes;
+    return {
+      title:
+        record?.title ??
+        (module === 'settings' ? 'Website settings' : module === 'seo' ? 'Global SEO' : ''),
+      slug: record?.slug ?? (module === 'settings' ? 'site' : module === 'seo' ? 'global' : ''),
+      status: record?.status ?? config.statuses[0],
+      data: editorData(module, fields, data),
+    };
+  });
   const {
     register,
     handleSubmit,
     watch,
     setValue,
+    setError: setFieldError,
+    setFocus,
     reset,
     formState: { errors, isDirty },
-  } = useForm<any>({ resolver: zodResolver(recordSchema(module)), defaultValues: draft });
+  } = useForm<any>({ resolver: zodResolver(recordSchema(module)), defaultValues: initial });
   const values = watch();
   const sections = useMemo(
-    () => Array.from(new Set(config.fields.map((f) => f.section || 'Overview'))),
-    [config]
+    () => Array.from(new Set(fields.map((f) => f.section || 'Overview'))),
+    [fields]
   );
-  const [tab, setTab] = useState(sections[0]);
+  // Text typed before the page has finished loading would be mixed with the stored text.
+  const [ready, setReady] = useState(false);
+  useEffect(() => setReady(true), []);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState('');
   const [error, setError] = useState('');
-  const [previewed, setPreviewed] = useState('');
-  const [previewOpen, setPreviewOpen] = useState(false);
+  const [reviewing, setReviewing] = useState(false);
   const [confirm, setConfirm] = useState('');
   const [note, setNote] = useState('');
   const [savedNotes, setSavedNotes] = useState(notes);
   const [auto, setAuto] = useState(false);
   const [currentId, setCurrentId] = useState(record?.id);
   const [savedAt, setSavedAt] = useState(record?.updated_at);
-  const [persistedStatus, setPersistedStatus] = useState(record?.status || config.statuses[0]);
+  const [status, setStatus] = useState(record?.status || config.statuses[0]);
+  const [saved, setSaved] = useState(initial);
   const [redirect, setRedirect] = useState(true);
+  const [unique] = useState(() => Math.random().toString(36).slice(2, 10));
   const dialog = useRef<HTMLDialogElement>(null);
-  const preview = useRef<HTMLDialogElement>(null);
-  const fingerprint = JSON.stringify({ title: values.title, slug: values.slug, data: values.data });
+  const review = useRef<HTMLDialogElement>(null);
+  const isLive = LIVE.includes(status);
+  const fingerprint = JSON.stringify(values);
+  const address = viewPath(module, saved.slug);
   useEffect(() => {
-    if (record) setPersistedStatus(record.status);
-  }, [record?.status]);
+    if (!record) return;
+    const text = sessionStorage.getItem(FLASH);
+    if (text) setMessage(text);
+    sessionStorage.removeItem(FLASH);
+  }, [record]);
   useEffect(() => {
     if (confirm) dialog.current?.showModal();
     else dialog.current?.close();
   }, [confirm]);
   useEffect(() => {
-    if (previewOpen) preview.current?.showModal();
-    else preview.current?.close();
-  }, [previewOpen]);
+    if (reviewing) review.current?.showModal();
+    else review.current?.close();
+  }, [reviewing]);
+  // Closing the tab and following a link inside the admin both lose edits, so both ask first.
   useEffect(() => {
     if (!isDirty) return;
-    const before = (e: BeforeUnloadEvent) => {
-      e.preventDefault();
+    const unload = (e: BeforeUnloadEvent) => e.preventDefault();
+    const click = (e: MouseEvent) => {
+      const link = (e.target as Element | null)?.closest?.('a[href]') as HTMLAnchorElement | null;
+      if (!link || link.target === '_blank' || e.ctrlKey || e.metaKey || e.shiftKey) return;
+      if (link.origin !== location.origin || link.hash) return;
+      if (!window.confirm('You have changes that are not saved. Leave without saving?')) {
+        e.preventDefault();
+        e.stopPropagation();
+      }
     };
-    window.addEventListener('beforeunload', before);
-    return () => window.removeEventListener('beforeunload', before);
+    window.addEventListener('beforeunload', unload);
+    document.addEventListener('click', click, true);
+    return () => {
+      window.removeEventListener('beforeunload', unload);
+      document.removeEventListener('click', click, true);
+    };
   }, [isDirty]);
-  async function persist(v: any, action?: string) {
+  async function persist(v: any, reviewed = false) {
     setBusy(true);
     setError('');
     setMessage('');
+    const slug = v.slug || internalSlug(v.title, unique);
     try {
       const res = await fetch(`/api/admin/${module}`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           id: currentId,
-          record: v,
-          action,
-          previewed: previewed === fingerprint,
+          record: { ...v, slug, data: dataToSave(module, v.data, original) },
+          previewed: reviewed,
           expectedUpdatedAt: savedAt,
           createRedirect: redirect,
         }),
       });
       const body = await res.json();
       if (!res.ok) throw new Error(body.error);
-      reset(v);
-      setPersistedStatus(v.status);
+      const next = { ...v, slug };
+      reset(next);
+      setSaved(next);
+      const was = status;
+      setStatus(v.status);
       setCurrentId(body.id);
       setSavedAt(body.updatedAt || new Date().toISOString());
-      setMessage(
+      const text =
         body.warning ||
-          `${config.singular} ${['published', 'open'].includes(v.status) ? 'published' : 'saved'} successfully.`
-      );
+        (singleton || business || !LIVE.includes(v.status)
+          ? `${config.singular} saved successfully.`
+          : LIVE.includes(was)
+            ? 'The website is updated: published successfully.'
+            : `${config.singular} published successfully.`);
+      setMessage(text);
       if (!record) {
+        sessionStorage.setItem(FLASH, text);
         router.replace(`/admin/${module}/${body.id}`);
       }
       router.refresh();
@@ -155,19 +218,87 @@ export function Editor({
     } finally {
       setBusy(false);
       setConfirm('');
+      setReviewing(false);
     }
   }
+  const invalid = (issues: any) => {
+    const key = Object.keys(issues.data || {})[0];
+    const label = issues.title
+      ? TITLES[module] || 'Title'
+      : issues.slug
+        ? 'Page address'
+        : fields.find((f) => f.key === key)?.label;
+    const detail =
+      issues.title?.message || issues.slug?.message || (key && issues.data[key]?.message);
+    setConfirm('');
+    setReviewing(false);
+    setError(`${label || 'Please check the form'}: ${detail || 'check this field.'}`);
+    // React Hook Form focuses registered fields itself; ticked lists have no focusable input.
+    if (key) document.getElementById(`field-${key}`)?.scrollIntoView({ block: 'center' });
+  };
+  /** Validates with the new status, then runs the next step. */
+  const withStatus = (next: string, then: (v: any) => void) =>
+    handleSubmit((v) => {
+      const checked = recordSchema(module).safeParse({
+        ...v,
+        slug: v.slug || 'item',
+        status: next,
+      });
+      if (!checked.success) {
+        const issue = checked.error.issues[0];
+        const path = issue.path.join('.');
+        setFieldError(path, { message: issue.message });
+        const [first, key] = issue.path as string[];
+        invalid({ [first]: first === 'data' ? { [key]: issue } : issue });
+        try {
+          setFocus(path);
+        } catch {}
+        return;
+      }
+      then({ ...checked.data, slug: v.slug });
+    }, invalid)();
+  // An internal name is created on save, so an empty one is not something to report.
+  const submit = (then: (v: any) => void) => () => {
+    if (!values.slug && !prefix && values.title)
+      setValue('slug', internalSlug(values.title, unique));
+    return handleSubmit(then, invalid)();
+  };
+  const publish = () => {
+    if (!values.slug && !prefix && values.title)
+      setValue('slug', internalSlug(values.title, unique));
+    withStatus(live!, (v) => {
+      if (REVIEWED.includes(module)) setReviewing(true);
+      else persist({ ...v, status: live });
+    });
+  };
+  const publishLabel =
+    module === 'jobs'
+      ? 'Open applications'
+      : ['navigation', 'redirects'].includes(module)
+        ? 'Turn on'
+        : 'Publish';
+  const saveLabel = busy
+    ? 'Saving…'
+    : publishes && isLive
+      ? 'Update website'
+      : publishes && status === 'draft'
+        ? 'Save draft'
+        : 'Save changes';
+  const save = publishes && isLive ? publish : submit((v) => persist({ ...v, status: v.status }));
+  const saveRef = useRef(save);
+  saveRef.current = save;
   useEffect(() => {
-    if (
-      !auto ||
-      !isDirty ||
-      busy ||
-      !['jobs', 'research'].includes(module) ||
-      values.status !== 'draft' ||
-      !values.title ||
-      !values.slug
-    )
-      return;
+    const key = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') {
+        e.preventDefault();
+        if (writable && !busy && !document.querySelector('dialog[open]')) saveRef.current();
+      }
+    };
+    window.addEventListener('keydown', key);
+    return () => window.removeEventListener('keydown', key);
+  }, [writable, busy]);
+  useEffect(() => {
+    if (!auto || !isDirty || busy || status !== 'draft' || !values.title || !values.slug) return;
     const timer = setTimeout(() => {
       const parsed = recordSchema(module).safeParse(values);
       if (parsed.success) persist(parsed.data);
@@ -202,276 +333,212 @@ export function Editor({
       setBusy(false);
     }
   }
-  const publish = () => {
-    if (previewed !== fingerprint) {
-      setPreviewOpen(true);
-      return;
-    }
-    setConfirm('publish');
+  const filled = (v: unknown) => v !== '' && v !== null && v !== undefined;
+  const changed = [
+    ...(values.title !== saved.title ? [TITLES[module] || 'Title'] : []),
+    ...(values.slug !== saved.slug ? ['Page address'] : []),
+    ...fields
+      .filter(
+        (f) =>
+          (filled(values.data?.[f.key]) || filled(saved.data?.[f.key])) &&
+          values.data?.[f.key] !== saved.data?.[f.key]
+      )
+      .map((f) => f.label),
+  ];
+  const others = config.statuses.filter((s) => s !== status && !LIVE.includes(s));
+  const jump = (s: string) => {
+    const el = document.getElementById(`section-${slugify(s)}`);
+    el?.scrollIntoView({ block: 'start' });
+    el?.focus({ preventScroll: true });
   };
-  const invalid = (issues: any) => {
-    const key = Object.keys(issues.data || {})[0];
-    const detail =
-      issues.title?.message ||
-      issues.slug?.message ||
-      (key && issues.data[key]?.message) ||
-      'Check the highlighted fields.';
-    if (issues.title || issues.slug) setTab(sections[0]);
-    else if (key) setTab(config.fields.find((f) => f.key === key)?.section || sections[0]);
-    setConfirm('');
-    setError(`Please review this field: ${detail}`);
-  };
-  const renderField = (field: (typeof config.fields)[number]) => (
-    <label key={field.key} className={field.type === 'checkbox' ? 'checkbox-field' : ''}>
-      <span>{field.label}</span>
-      {field.key === 'faq_ids' ? (
-        <div className="faq-picker">
-          <input type="hidden" {...register('data.faq_ids')} />
-          {relatedFaqs.length ? (
-            relatedFaqs.map((faq) => (
-              <span className="faq-choice" key={faq.id}>
-                <input
-                  type="checkbox"
-                  aria-label={faq.title}
-                  checked={String(values.data.faq_ids || '')
-                    .split('\n')
-                    .includes(faq.id)}
-                  onChange={(e) => {
-                    const ids = String(values.data.faq_ids || '')
-                      .split('\n')
-                      .filter(Boolean);
-                    setValue(
-                      'data.faq_ids',
-                      (e.target.checked
-                        ? [...ids, faq.id]
-                        : ids.filter((id) => id !== faq.id)
-                      ).join('\n'),
-                      { shouldDirty: true }
-                    );
-                  }}
-                />
-                {faq.title}
-              </span>
-            ))
-          ) : (
-            <small>Create FAQs first to assign them to this service.</small>
-          )}
-        </div>
-      ) : field.type === 'checkbox' ? (
-        <input type="checkbox" {...register(`data.${field.key}`)} />
-      ) : field.type === 'select' ? (
-        <select
-          disabled={module === 'media' && Boolean(record) && field.key === 'bucket'}
-          {...register(`data.${field.key}`)}
-        >
-          <option value="">Select…</option>
-          {field.options?.map((o) => (
-            <option key={o} value={o}>
-              {o}
-            </option>
-          ))}
-        </select>
-      ) : field.type === 'textarea' || field.type === 'markdown' ? (
-        <>
-          <textarea
-            rows={field.type === 'markdown' ? 12 : 3}
-            className={field.type === 'markdown' ? 'markdown-input' : ''}
-            {...register(`data.${field.key}`)}
-          />
-          {field.type === 'markdown' && (
-            <small>Markdown supported. HTML and scripts are not rendered.</small>
-          )}
-        </>
-      ) : (
-        <input
-          type={field.type === 'url' ? 'text' : field.type || 'text'}
-          {...register(
-            `data.${field.key}`,
-            field.type === 'number' ? { setValueAs: (v) => (v === '' ? null : Number(v)) } : {}
-          )}
-        />
-      )}
-      <span className="error-text">{(errors.data as any)?.[field.key]?.message}</span>
-    </label>
-  );
+  const slugChanged = Boolean(record) && saved.slug !== values.slug;
   return (
     <>
-      <Link className="back-link" href={`/admin/${module}`}>
-        <ArrowLeft size={15} />
-        {config.label}
-      </Link>
-      <div className="admin-page-heading editor-heading">
-        <div>
-          <span className="eyebrow">{business ? 'RELATIONSHIP DETAILS' : 'CONTENT STUDIO'}</span>
-          <h1>{record?.title || `New ${config.singular.toLowerCase()}`}</h1>
+      <div className="editor-bar">
+        <div className="editor-bar-title">
+          {!singleton && (
+            <Link className="back-link" href={`/admin/${module}`}>
+              <ArrowLeft size={16} />
+              {config.label}
+            </Link>
+          )}
+          <h1>
+            {singleton
+              ? module === 'seo'
+                ? 'Google and sharing'
+                : 'Settings'
+              : saved.title || `New ${noun(config.singular)}`}
+          </h1>
           <div className="editor-meta">
-            <Status value={persistedStatus} />
+            {!singleton && <Status value={status} />}
             {record?.data.reference && <span className="mono">{record.data.reference}</span>}
-            <span>
+            <span className={isDirty ? 'unsaved' : ''}>
               {busy
-                ? confirm === 'publish'
-                  ? 'Publishing…'
-                  : 'Saving…'
+                ? 'Saving…'
                 : isDirty
-                  ? 'Unsaved changes'
+                  ? 'Not saved yet'
                   : savedAt
                     ? 'All changes saved'
-                    : 'New draft'}
+                    : 'Nothing entered yet'}
             </span>
           </div>
         </div>
         <div className="button-row">
-          {currentId && config.publicPath && (
-            <Link
-              className="button secondary compact"
-              target="_blank"
-              href={`${config.publicPath === '/' ? '/' + (record?.slug === 'home' ? '' : record?.slug) : config.publicPath + '/' + (record?.slug || values.slug)}?preview=true`}
-            >
-              <ArrowUpRight size={15} />
-              Public preview
-            </Link>
+          {currentId && isLive && address && publishes && (
+            <a className="button secondary compact" target="_blank" href={address}>
+              <ArrowUpRight size={16} />
+              View on website
+            </a>
           )}
           {writable && (
-            <>
-              <button
-                className="button secondary compact"
-                onClick={() => {
-                  setPreviewed('');
-                  setPreviewOpen(true);
-                }}
-              >
-                <Eye size={15} />
-                Preview
-              </button>
-              <button
-                className="button compact"
-                disabled={busy}
-                onClick={handleSubmit((v) => persist(v), invalid)}
-              >
-                <Save size={15} />
-                {busy
-                  ? 'Saving…'
-                  : business || values.status !== 'draft'
-                    ? 'Save changes'
-                    : 'Save draft'}
-              </button>
-            </>
+            <button
+              type="button"
+              className={`button compact ${publishes && !isLive ? 'secondary' : ''}`}
+              disabled={!ready || busy}
+              onClick={() => save()}
+            >
+              <Save size={16} />
+              {saveLabel}
+            </button>
+          )}
+          {writable && publishes && !isLive && (
+            <button
+              type="button"
+              className="button compact"
+              disabled={!ready || busy}
+              onClick={publish}
+            >
+              <ArrowUpRight size={16} />
+              {publishLabel}
+            </button>
           )}
         </div>
+        {(message || error) && (
+          <div
+            className={`toast-message ${error ? 'error' : ''}`}
+            role={error ? 'alert' : 'status'}
+          >
+            {error ? <AlertTriangle size={18} /> : <Check size={18} />} {error || message}
+          </div>
+        )}
       </div>
-      {(message || error) && (
-        <div className={`toast-message ${error ? 'error' : ''}`} role={error ? 'alert' : 'status'}>
-          {error ? <AlertTriangle size={17} /> : <Check size={17} />} {error || message}
-        </div>
+      {sections.length > 2 && (
+        <nav className="section-nav" aria-label="Sections on this page">
+          {sections.map((s) => (
+            <button type="button" key={s} onClick={() => jump(s)}>
+              {sectionLabel(s)}
+            </button>
+          ))}
+        </nav>
       )}
       <div className="editor-layout">
         <div className="editor-main">
-          <div className="editor-tabs">
-            {sections.map((s) => (
-              <button key={s} className={tab === s ? 'active' : ''} onClick={() => setTab(s)}>
-                {s}
-              </button>
-            ))}
-            {business && (
-              <button
-                className={tab === 'Activity' ? 'active' : ''}
-                onClick={() => setTab('Activity')}
+          <fieldset disabled={!ready || !writable || busy} className="editor-form">
+            {sections.map((s, i) => (
+              <section
+                key={s}
+                id={`section-${slugify(s)}`}
+                className="editor-section"
+                tabIndex={-1}
+                aria-labelledby={`heading-${slugify(s)}`}
               >
-                Activity
-              </button>
-            )}
-          </div>
-          <div className="editor-form">
-            <fieldset disabled={!writable || busy}>
-              {tab === sections[0] && (
-                <div className="form-grid">
-                  <label>
-                    {module === 'faqs'
-                      ? 'Question'
-                      : module === 'team'
-                        ? 'Name'
-                        : business
-                          ? 'Record title'
-                          : 'Title'}
+                <h2 id={`heading-${slugify(s)}`}>{sectionLabel(s)}</h2>
+                {i === 0 && !singleton && (
+                  <div className="field">
+                    <label htmlFor="field-title">{TITLES[module] || 'Title'}</label>
                     <input
-                      {...register('title')}
-                      onChange={(e) => {
-                        setValue('title', e.target.value, { shouldDirty: true });
-                        if (!record && !business)
-                          setValue('slug', slugify(e.target.value), { shouldDirty: true });
-                      }}
+                      id="field-title"
+                      defaultValue={initial.title}
+                      aria-describedby="field-title-error"
+                      {...register('title', {
+                        onChange: (e) => {
+                          if (!record && prefix) setValue('slug', slugify(e.target.value));
+                        },
+                      })}
                     />
-                    <span className="error-text">{errors.title?.message as string}</span>
-                  </label>
-                  <label>
-                    Slug
-                    <input {...register('slug')} />
-                    <span className="error-text">{errors.slug?.message as string}</span>
-                  </label>
-                </div>
-              )}
-              {record && record.slug !== values.slug && (
-                <div className="slug-warning">
-                  <AlertTriangle size={16} />
-                  <span>Changing a published URL may break links.</span>
-                  <label>
-                    <input
-                      type="checkbox"
-                      checked={redirect}
-                      onChange={(e) => setRedirect(e.target.checked)}
-                    />
-                    Create redirect
-                  </label>
-                </div>
-              )}
-              {config.fields.filter((f) => (f.section || 'Overview') === tab).map(renderField)}
-            </fieldset>
-            {tab === 'SEO' && (
-              <div className="serp-preview">
-                <span className="eyebrow">SEARCH PREVIEW</span>
-                <small>
-                  xarmoured.com › {config.publicPath?.slice(1)} › {values.slug}
-                </small>
-                <h3>{values.data.seo_title || values.title}</h3>
-                <p>
-                  {values.data.seo_description ||
-                    values.data.summary ||
-                    'Add a clear description of this page.'}
-                </p>
-              </div>
-            )}
-            {module === 'seo' && (
-              <div className="serp-preview">
-                <small>{values.data.site_url || 'xarmoured.com'}</small>
-                <h3>{values.data.default_title || 'Xarmoured'}</h3>
-                <p>{values.data.description}</p>
-              </div>
-            )}
-            {tab === 'Activity' && (
-              <div className="timeline">
-                {timeline.length ? (
-                  timeline.map((e) => (
-                    <div key={e.id}>
-                      <span className="timeline-dot" />
-                      <strong>{e.action}</strong>
-                      <p>{e.metadata?.from && `${e.metadata.from} → ${e.metadata.to}`}</p>
-                      <small>{new Date(e.created_at).toLocaleString('en-GB')}</small>
-                    </div>
-                  ))
-                ) : (
-                  <p>No activity has been recorded yet.</p>
+                    <span id="field-title-error" className="error-text">
+                      {errors.title?.message as string}
+                    </span>
+                  </div>
                 )}
-              </div>
-            )}
-          </div>
+                {i === 0 && prefix && !isHome && (
+                  <div className="field">
+                    <label htmlFor="field-slug">Page address</label>
+                    <small id="field-slug-help" className="field-help">
+                      Filled in from the title. Small letters, numbers and hyphens only.
+                    </small>
+                    <div className="address-input">
+                      <span>{prefix}</span>
+                      <input
+                        id="field-slug"
+                        defaultValue={initial.slug}
+                        aria-describedby="field-slug-help field-slug-error"
+                        {...register('slug')}
+                      />
+                    </div>
+                    <span id="field-slug-error" className="error-text">
+                      {errors.slug?.message as string}
+                    </span>
+                    {slugChanged && (
+                      <div className="slug-warning">
+                        <AlertTriangle size={17} />
+                        <span>Links to the old address will stop working.</span>
+                        <label>
+                          <input
+                            type="checkbox"
+                            checked={redirect}
+                            onChange={(e) => setRedirect(e.target.checked)}
+                          />
+                          Send visitors from the old address to the new one
+                        </label>
+                      </div>
+                    )}
+                  </div>
+                )}
+                {fields
+                  .filter((f) => (f.section || 'Overview') === s)
+                  .map((f) => (
+                    <AdminField
+                      key={f.key}
+                      field={f}
+                      value={values.data?.[f.key]}
+                      error={(errors.data as any)?.[f.key]?.message}
+                      register={register}
+                      onChange={(v) =>
+                        setValue(`data.${f.key}`, v, { shouldDirty: true, shouldValidate: true })
+                      }
+                      choices={choices[f.key]}
+                      assets={assets}
+                      canUpload={canUpload}
+                      locked={module === 'media' && Boolean(record) && f.key === 'bucket'}
+                    />
+                  ))}
+                {(s === 'SEO' || module === 'seo') && (
+                  <div className="serp-preview">
+                    <span className="eyebrow">How it can look in Google</span>
+                    <small>
+                      {module === 'seo'
+                        ? values.data.site_url || 'xarmoured.tech'
+                        : `xarmoured.tech${(viewPath(module, values.slug) || '/').replaceAll('/', ' › ')}`}
+                    </small>
+                    <h3>{values.data.seo_title || values.title}</h3>
+                    <p>
+                      {values.data.seo_description ||
+                        values.data.summary ||
+                        values.data.description ||
+                        'Add a clear description of this page.'}
+                    </p>
+                  </div>
+                )}
+              </section>
+            ))}
+          </fieldset>
           {business && (
             <div className="notes-panel">
               <h2>
                 <LockKeyhole size={17} /> Internal notes
               </h2>
-              <p>
-                Private to authorized administrators. Never visible to the customer or candidate.
-              </p>
+              <p>Only your team can see these. Never shown to the customer or candidate.</p>
               {savedNotes.map((n) => (
                 <div className="internal-note" key={n.id}>
                   <p>{n.body}</p>
@@ -492,6 +559,7 @@ export function Editor({
                     maxLength={5000}
                   />
                   <button
+                    type="button"
                     className="button secondary compact"
                     onClick={addNote}
                     disabled={busy || !note.trim()}
@@ -501,144 +569,176 @@ export function Editor({
                   </button>
                 </>
               )}
+              <h2>History</h2>
+              <div className="timeline">
+                {timeline.length ? (
+                  timeline.map((e) => (
+                    <div key={e.id}>
+                      <span className="timeline-dot" />
+                      <strong>{e.action}</strong>
+                      <p>{e.metadata?.from && `${e.metadata.from} → ${e.metadata.to}`}</p>
+                      <small>{new Date(e.created_at).toLocaleString('en-GB')}</small>
+                    </div>
+                  ))
+                ) : (
+                  <p>No activity has been recorded yet.</p>
+                )}
+              </div>
             </div>
           )}
         </div>
-        <aside className="editor-aside">
-          <div className="editor-aside-panel">
-            {currentId && writable && (
-              <RecordActions
-                module={module}
-                id={currentId}
-                unread={record?.data.unread || record?.status === 'unread'}
-              />
-            )}
-            <span className="eyebrow">{business ? 'PIPELINE' : 'PUBLISHING'}</span>
-            <h3>{business ? 'Move the conversation forward.' : 'Ready when you are.'}</h3>
-            <label>
-              Status
-              <select {...register('status')} disabled={!writable}>
-                {config.statuses.map((s) => (
-                  <option key={s}>{s}</option>
-                ))}
-              </select>
-            </label>
-            {!business && writable && (
-              <>
-                <p>Review the rendering before making content public.</p>
-                {[
-                  'research',
-                  'jobs',
-                  'services',
-                  'pages',
-                  'resources',
-                  'case_studies',
-                  'industries',
-                ].includes(module) && (
-                  <button className="button compact full" disabled={busy} onClick={publish}>
-                    <ArrowUpRight size={15} />
-                    {module === 'jobs' ? 'Open applications' : 'Publish content'}
-                  </button>
-                )}
-                {['jobs', 'research'].includes(module) && (
-                  <label className="checkbox-field">
-                    <span>Auto-save draft</span>
-                    <input
-                      type="checkbox"
-                      checked={auto}
-                      onChange={(e) => setAuto(e.target.checked)}
-                    />
-                  </label>
-                )}
-              </>
-            )}
-            {module === 'research' && values.data.disclosure !== 'public' && (
-              <div className="disclosure-warning">
-                <LockKeyhole size={18} />
-                <strong>Disclosure is not public.</strong>
-                <p>
-                  This research cannot be published. Confirm coordinated disclosure before changing
-                  its status.
-                </p>
-              </div>
-            )}
-            {currentId && writable && config.statuses.includes('archived') && (
-              <button
-                className="archive-button"
-                onClick={() => setConfirm(module === 'jobs' ? 'close' : 'archive')}
-              >
-                <Archive size={15} />
-                {module === 'jobs' ? 'Close applications' : 'Archive record'}
-              </button>
-            )}
-          </div>
-          {business && (
+        {!singleton && (
+          <aside className="editor-aside">
             <div className="editor-aside-panel">
-              <span className="eyebrow">QUICK ACTIONS</span>
-              <h3>Keep things moving.</h3>
-              {values.data.email && (
+              {publishes ? (
                 <>
-                  <button
-                    className="aside-action"
-                    onClick={async () => {
-                      await navigator.clipboard.writeText(values.data.email);
-                      setMessage('Email copied.');
-                    }}
-                  >
-                    <Copy size={15} />
-                    Copy email
-                  </button>
-                  <a className="aside-action" href={`mailto:${values.data.email}`}>
-                    <Mail size={15} />
-                    Open mail client
-                  </a>
-                  <EmailAction
-                    module={module}
-                    id={currentId}
-                    writable={writable}
-                    onResult={setMessage}
-                  />
+                  <h2>
+                    {isLive
+                      ? module === 'jobs'
+                        ? 'This job is open'
+                        : 'This is live'
+                      : 'Not live'}
+                  </h2>
+                  <p>{statusMeaning(module, status)}</p>
+                  {writable &&
+                    currentId &&
+                    others.map((s) => (
+                      <button
+                        type="button"
+                        key={s}
+                        className="aside-action"
+                        disabled={busy}
+                        onClick={() => setConfirm(s)}
+                      >
+                        {statusAction(module, s)}
+                      </button>
+                    ))}
+                  {['jobs', 'research'].includes(module) && writable && status === 'draft' && (
+                    <label className="aside-check">
+                      <input
+                        type="checkbox"
+                        checked={auto}
+                        onChange={(e) => setAuto(e.target.checked)}
+                      />
+                      Save this draft automatically
+                    </label>
+                  )}
+                </>
+              ) : (
+                <>
+                  <label htmlFor="field-status">Status</label>
+                  <select id="field-status" {...register('status')} disabled={!writable}>
+                    {config.statuses.map((s) => (
+                      <option key={s} value={s}>
+                        {s.charAt(0).toUpperCase() + s.slice(1)}
+                      </option>
+                    ))}
+                  </select>
+                  <p>{statusMeaning(module, values.status) || 'Choose, then save.'}</p>
                 </>
               )}
-              {module === 'applications' && record?.data.resume_path && (
-                <a className="aside-action" href={`/api/admin/resume/${record.id}`} target="_blank">
-                  <FileText size={15} />
-                  View private resume
-                </a>
+              {currentId && writable && (
+                <RecordActions
+                  module={module}
+                  id={currentId}
+                  unread={record?.data.unread || record?.status === 'unread'}
+                />
               )}
-              <span className="aside-created">
-                <Clock size={13} />
-                Received{' '}
-                {record ? new Date(record.created_at).toLocaleDateString('en-GB') : 'today'}
-              </span>
             </div>
-          )}
-          {module === 'research' && (
-            <div className="editor-aside-panel">
-              <span className="eyebrow">DISCLOSURE CHECKLIST</span>
-              <p>✓ Verify vendor coordination</p>
-              <p>✓ Review sensitive details</p>
-              <p>✓ Preview the full advisory</p>
-              <p>✓ Set disclosure to public</p>
-            </div>
-          )}
-        </aside>
+            {business && (
+              <div className="editor-aside-panel">
+                <h2>Contact</h2>
+                {values.data.email && (
+                  <>
+                    <a className="aside-action" href={`mailto:${values.data.email}`}>
+                      <Mail size={16} />
+                      Write an email
+                    </a>
+                    <button
+                      type="button"
+                      className="aside-action"
+                      onClick={async () => {
+                        await navigator.clipboard.writeText(values.data.email);
+                        setMessage('Email copied.');
+                      }}
+                    >
+                      <Copy size={16} />
+                      Copy email address
+                    </button>
+                    <EmailAction
+                      module={module}
+                      id={currentId}
+                      writable={writable}
+                      onResult={setMessage}
+                    />
+                  </>
+                )}
+                {module === 'applications' && record?.data.resume_path && (
+                  <a
+                    className="aside-action"
+                    href={`/api/admin/resume/${record.id}`}
+                    target="_blank"
+                  >
+                    <FileText size={16} />
+                    View private resume
+                  </a>
+                )}
+                <span className="aside-created">
+                  <Clock size={14} />
+                  Received{' '}
+                  {record ? new Date(record.created_at).toLocaleDateString('en-GB') : 'today'}
+                </span>
+              </div>
+            )}
+            {module === 'research' && (
+              <div className="editor-aside-panel">
+                <h2>Before you publish</h2>
+                {values.data.disclosure !== 'public' && (
+                  <div className="disclosure-warning">
+                    <LockKeyhole size={18} />
+                    <strong>Disclosure is not public.</strong>
+                    <p>
+                      You can’t publish this yet. Agree the disclosure with the vendor first, then
+                      set “Disclosure status” to public.
+                    </p>
+                  </div>
+                )}
+                <ul>
+                  <li>Check that the vendor has agreed.</li>
+                  <li>Remove sensitive details.</li>
+                  <li>Read the full text once more.</li>
+                </ul>
+              </div>
+            )}
+          </aside>
+        )}
       </div>
       <dialog
-        ref={preview}
+        ref={review}
         className="preview-dialog"
-        aria-label="Private content preview"
-        onClose={() => setPreviewOpen(false)}
+        aria-label="Check before publishing"
+        onClose={() => setReviewing(false)}
       >
         <div className="dialog-header">
-          <span className="eyebrow">PRIVATE PREVIEW</span>
-          <button onClick={() => setPreviewOpen(false)} aria-label="Close preview">
+          <span className="eyebrow">Check before it goes live</span>
+          <button type="button" onClick={() => setReviewing(false)} aria-label="Close">
             ×
           </button>
         </div>
-        <h1>{values.data.headline || values.title || 'Untitled draft'}</h1>
+        {isLive && (
+          <p className="change-list">
+            {changed.length ? (
+              <>
+                <strong>You changed:</strong> {changed.join(', ')}.
+              </>
+            ) : (
+              'You have not changed anything.'
+            )}
+          </p>
+        )}
+        <h1>{values.data.headline || values.title || 'Untitled'}</h1>
         <p>{values.data.summary}</p>
-        {config.fields
+        {fields
           .filter((f) => f.type === 'markdown')
           .map(
             (f) =>
@@ -650,80 +750,55 @@ export function Editor({
               )
           )}
         <div className="dialog-actions">
-          <button className="button secondary compact" onClick={() => setPreviewOpen(false)}>
-            Back to editor
+          <button
+            type="button"
+            className="button secondary compact"
+            onClick={() => setReviewing(false)}
+          >
+            Keep editing
           </button>
           <button
+            type="button"
             className="button compact"
-            onClick={() => {
-              setPreviewed(fingerprint);
-              setPreviewOpen(false);
-              setMessage('Preview reviewed. You can now publish this version.');
-            }}
+            disabled={busy}
+            onClick={() => withStatus(live!, (v) => persist(v, true))}
           >
-            <Check size={15} />
-            Mark preview reviewed
+            <Check size={16} />
+            {busy
+              ? 'Publishing…'
+              : isLive
+                ? 'Update website now'
+                : module === 'jobs'
+                  ? 'Open applications now'
+                  : 'Publish now'}
           </button>
         </div>
       </dialog>
       <dialog
         ref={dialog}
         className="confirm-dialog"
-        aria-label="Confirm content action"
+        aria-label="Confirm"
         onClose={() => setConfirm('')}
       >
-        <span className="dialog-icon">
-          <AlertTriangle size={23} />
-        </span>
-        <h2>
-          {confirm === 'publish'
-            ? `Publish ${values.title}?`
-            : confirm === 'close'
-              ? `Close applications for ${values.title}?`
-              : `Archive ${values.title}?`}
-        </h2>
+        <h2>{confirm && `${statusAction(module, confirm)}?`}</h2>
         <p>
-          {confirm === 'publish'
-            ? 'This version will become visible on the public website.'
-            : confirm === 'close'
-              ? 'Candidates will no longer be able to apply. Existing applications will be retained.'
-              : 'This record will be retained and removed from normal public listings.'}
+          {confirm === 'closed' || confirm === 'paused'
+            ? 'Candidates can no longer apply. The applications you already have are kept.'
+            : isLive
+              ? 'This will be taken off the website. Nothing is deleted, and you can publish it again.'
+              : 'Nothing is deleted, and you can change this again.'}
         </p>
         <div className="dialog-actions">
-          <button className="button secondary compact" onClick={() => setConfirm('')}>
+          <button type="button" className="button secondary compact" onClick={() => setConfirm('')}>
             Cancel
           </button>
           <button
+            type="button"
             className="button compact"
             disabled={busy}
-            onClick={handleSubmit((v) => {
-              const candidate = {
-                ...v,
-                status:
-                  confirm === 'publish'
-                    ? module === 'jobs'
-                      ? 'open'
-                      : 'published'
-                    : confirm === 'close'
-                      ? 'closed'
-                      : 'archived',
-              };
-              const checked = recordSchema(module).safeParse(candidate);
-              if (!checked.success) {
-                setError(checked.error.issues[0].message);
-                setConfirm('');
-                return;
-              }
-              persist(checked.data);
-            }, invalid)}
+            onClick={() => withStatus(confirm, (v) => persist(v))}
           >
-            {busy
-              ? 'Saving…'
-              : confirm === 'publish'
-                ? 'Publish'
-                : confirm === 'close'
-                  ? 'Close applications'
-                  : 'Archive'}
+            {busy ? 'Saving…' : confirm && statusAction(module, confirm)}
           </button>
         </div>
       </dialog>

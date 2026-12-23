@@ -1,7 +1,7 @@
 import Link from 'next/link';
 import {
+  AlertTriangle,
   ArrowUpRight,
-  Plus,
   Inbox,
   Users,
   Briefcase,
@@ -12,6 +12,7 @@ import {
 } from 'lucide-react';
 import { listRecords, requireUser, siteSettings, dashboardCounts } from '@/lib/server';
 import { can, type RecordData } from '@/lib/modules';
+import { daysUntil } from '@/lib/admin-ui';
 import { Status } from '@/components/ui';
 import { Reveal } from '@/components/motion';
 export default async function Dashboard() {
@@ -106,16 +107,56 @@ export default async function Dashboard() {
     ['Upload a sample report', reports.some((r) => r.status === 'published'), '/admin/reports'],
     ['Configure booking', !!settings.booking_url, '/admin/settings'],
   ];
+  const expiry = daysUntil(settings.security_expires);
+  const newLeads = leads.filter((r) => r.status === 'new').length;
+  const unreadApplications = applications.filter((r) => r.data.unread).length;
+  const attention = [
+    ...(can(user.role, 'settings:update') && expiry !== undefined && expiry <= 30
+      ? [
+          [
+            expiry < 0
+              ? 'security.txt has expired and no longer works. Set a new date in Settings.'
+              : `security.txt expires in ${expiry} ${expiry === 1 ? 'day' : 'days'}. Set a new date in Settings.`,
+            '/admin/settings#section-security',
+          ],
+        ]
+      : []),
+    ...(newLeads
+      ? [
+          [
+            `${newLeads} new ${newLeads === 1 ? 'lead is' : 'leads are'} waiting for a reply.`,
+            '/admin/leads',
+          ],
+        ]
+      : []),
+    ...(unreadApplications
+      ? [
+          [
+            `${unreadApplications} job ${unreadApplications === 1 ? 'application has' : 'applications have'} not been read.`,
+            '/admin/applications',
+          ],
+        ]
+      : []),
+  ];
+  const tasks = [
+    ['Edit the homepage', 'Heading, text and buttons', '/admin/pages/home', 'pages'],
+    ['Edit other pages', 'About, Privacy, FAQ and more', '/admin/pages', 'pages'],
+    ['Contact and social links', 'Email, LinkedIn, Facebook', '/admin/settings', 'settings'],
+    ['Services', 'Edit or add a service', '/admin/services', 'services'],
+    ['Research', 'Publish an advisory', '/admin/research', 'research'],
+    ['Articles and guides', 'Write something new', '/admin/resources', 'resources'],
+    ['FAQs', 'Questions and answers', '/admin/faqs', 'faqs'],
+    ['Post a job', 'Shown on Careers', '/admin/jobs/new', 'jobs'],
+  ].filter((t) => can(user.role, `${t[3]}:update`));
   return (
     <>
       <div className="admin-page-heading">
         <div>
-          <span className="eyebrow">YOUR COMPANY, AT A GLANCE</span>
           <h1>
             Hello, {user.name.split(' ')[0]}
             <span className="accent">.</span>
           </h1>
-          <p>Here’s what needs your attention at Xarmoured.</p>
+          <p>What would you like to do today?</p>
         </div>
         <span className="dashboard-date">
           {new Date().toLocaleDateString('en-GB', {
@@ -126,6 +167,26 @@ export default async function Dashboard() {
           })}
         </span>
       </div>
+      {attention.length > 0 && (
+        <section className="attention" aria-labelledby="attention-title">
+          <h2 id="attention-title">Needs your attention</h2>
+          {attention.map(([text, href]) => (
+            <Link href={href} key={text}>
+              <AlertTriangle size={18} />
+              <span>{text}</span>
+              <ArrowRight size={16} />
+            </Link>
+          ))}
+        </section>
+      )}
+      <nav className="task-grid" aria-label="Common tasks">
+        {tasks.map(([label, help, href]) => (
+          <Link href={href} key={href}>
+            <strong>{label}</strong>
+            <span>{help}</span>
+          </Link>
+        ))}
+      </nav>
       <div className="metric-grid">
         {[
           [
@@ -150,9 +211,9 @@ export default async function Dashboard() {
             '/admin/jobs',
           ],
           [
-            'Draft content',
+            'Drafts',
             aggregate?.drafts ?? drafts.length,
-            'Ready for your next move',
+            'Not on the website yet',
             FilePenLine,
             '/admin/research',
           ],
@@ -177,22 +238,6 @@ export default async function Dashboard() {
             </Reveal>
           );
         })}
-      </div>
-      <div className="dashboard-quick">
-        <span className="eyebrow">QUICK ACTIONS</span>
-        {[
-          ['Post a job', 'jobs'],
-          ['Write research', 'research'],
-          ['Add a service', 'services'],
-          ['Add an FAQ', 'faqs'],
-        ]
-          .filter((x) => can(user.role, `${x[1]}:update`))
-          .map((x) => (
-            <Link href={`/admin/${x[1]}/new`} key={x[1]}>
-              <Plus size={15} />
-              {x[0]}
-            </Link>
-          ))}
       </div>
       <div className="dashboard-grid">
         <section className="dashboard-panel">
@@ -223,9 +268,9 @@ export default async function Dashboard() {
           <div className="panel-heading">
             <div>
               <FilePenLine size={16} />
-              <h2>In the works</h2>
+              <h2>Unfinished drafts</h2>
             </div>
-            <span className="tiny-tag">{drafts.length} DRAFTS</span>
+            <span className="tiny-tag">{drafts.length} drafts</span>
           </div>
           <div className="draft-list">
             {drafts.length ? (
@@ -258,7 +303,7 @@ export default async function Dashboard() {
           <div className="panel-heading">
             <div>
               <span className="panel-indicator neutral" />
-              <h2>Workspace activity</h2>
+              <h2>Recent changes</h2>
             </div>
             <Link href="/admin/activity">
               Full history <ArrowUpRight size={14} />
@@ -294,9 +339,8 @@ export default async function Dashboard() {
       {!settings.onboarding_dismissed && can(user.role, 'settings:update') && (
         <section className="onboarding">
           <div>
-            <span className="eyebrow">MAKE IT YOURS</span>
-            <h2>A few steps. A stronger foundation.</h2>
-            <p>Finish setting up your company workspace.</p>
+            <h2>Finish setting up</h2>
+            <p>You can hide this list in Settings, under Preferences.</p>
             <Link className="text-link" href="/admin/settings">
               Review settings <ArrowRight size={15} />
             </Link>
