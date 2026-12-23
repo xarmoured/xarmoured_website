@@ -8,6 +8,9 @@ const designFonts =
     : './src/design/fonts-v1.ts';
 const config: NextConfig = {
   poweredByHeader: false,
+  // Put the title and description in <head> for every client. By default Next streams them after
+  // the content except for a short list of bots, which leaves out most AI crawlers.
+  htmlLimitedBots: /.*/,
   experimental: {
     optimizePackageImports: ['lucide-react', 'recharts'],
     webpackMemoryOptimizations: true,

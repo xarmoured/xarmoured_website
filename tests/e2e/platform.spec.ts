@@ -1,5 +1,7 @@
 import { test, expect } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
+import { setTheme, v2 } from './design';
+const applyButton = v2 ? 'Send application' : 'Submit application';
 test.describe.serial('Owner workflows in explicitly isolated development demo', () => {
   let jobUrl = '';
   test('creates, previews, and publishes a job without source changes', async ({ page }) => {
@@ -33,7 +35,7 @@ test.describe.serial('Owner workflows in explicitly isolated development demo', 
       mimeType: 'application/pdf',
       buffer: Buffer.from('%PDF-1.4\nDemo resume for browser testing only.\n%%EOF'),
     });
-    await page.getByRole('button', { name: 'Submit application' }).click();
+    await page.getByRole('button', { name: applyButton }).click();
     await expect(page.getByRole('heading', { name: 'Application received.' })).toBeVisible();
     await page.goto('/admin/applications');
     await page.getByRole('link').filter({ hasText: 'DEMO · Browser Candidate' }).first().click();
@@ -52,18 +54,20 @@ test.describe.serial('Owner workflows in explicitly isolated development demo', 
     await expect(page.getByRole('status')).toContainText('saved successfully');
     await page.goto('/careers/demo-browser-workflow-researcher');
     await expect(page.getByRole('heading', { name: 'Applications are closed.' })).toBeVisible();
-    await expect(page.getByRole('button', { name: 'Submit application' })).toHaveCount(0);
+    await expect(page.getByRole('button', { name: applyButton })).toHaveCount(0);
   });
   test('captures a lead, changes its stage, and saves an internal note', async ({ page }) => {
     await page.goto('/assessment');
     await page.getByLabel('Your name').fill('DEMO · Browser Contact');
     await page.getByLabel('Work email').fill('browser-lead@example.com');
-    await page.getByLabel('Company', { exact: false }).fill('DEMO · Browser Company');
+    await page.getByRole('textbox', { name: 'Company' }).fill('DEMO · Browser Company');
     await page
       .getByLabel('What would you like tested or discussed?')
       .selectOption('API Security Testing');
-    await page.getByRole('button', { name: 'Request an assessment' }).click();
-    await expect(page.getByRole('heading', { name: 'Let’s start a conversation.' })).toBeVisible();
+    await page.getByRole('button', { name: v2 ? 'Send request' : 'Request an assessment' }).click();
+    await expect(
+      page.getByRole('heading', { name: v2 ? 'Request received.' : 'Let’s start a conversation.' })
+    ).toBeVisible();
     await page.goto('/admin/leads');
     await page.getByRole('link').filter({ hasText: 'DEMO · Browser Company' }).first().click();
     await page.getByRole('combobox', { name: 'Status', exact: true }).selectOption('qualified');
@@ -117,10 +121,10 @@ test.describe.serial('Owner workflows in explicitly isolated development demo', 
       'DEMO · Confidential Browser Research'
     );
     await expect(page.getByRole('link', { name: 'Link to DEMO advisory' })).toBeVisible();
-    for (const theme of ['dark', 'light']) {
+    for (const theme of ['dark', 'light'] as const) {
       for (const width of [390, 1440]) {
         await page.setViewportSize({ width, height: 1000 });
-        await page.getByRole('combobox', { name: 'Color theme' }).selectOption(theme);
+        await setTheme(page, theme);
         const result = await new AxeBuilder({ page })
           .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
           .analyze();
@@ -206,11 +210,11 @@ test('reorders services with accessible controls and saves public ordering', asy
   await page.getByRole('button', { name: 'Save order', exact: true }).click();
   await expect(page.locator('.content-order')).toHaveCount(0);
   await page.goto('/services');
-  await expect(page.locator('.service-item h3').nth(1)).toHaveText(first);
+  await expect(page.locator(v2 ? '.v2-index h2' : '.service-item h3').nth(1)).toHaveText(first);
   await page.setViewportSize({ width: 375, height: 900 });
   await page.goto('/admin');
   await expect(page.locator('h1').first()).toBeVisible();
-  await page.screenshot({ path: '/tmp/xarmoured-admin-mobile-final.png', fullPage: true });
+  await page.screenshot({ path: 'test-results/xarmoured-admin-mobile-final.png', fullPage: true });
   await page.goto('/');
-  await page.screenshot({ path: '/tmp/xarmoured-home-mobile-final.png', fullPage: true });
+  await page.screenshot({ path: 'test-results/xarmoured-home-mobile-final.png', fullPage: true });
 });
