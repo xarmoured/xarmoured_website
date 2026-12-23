@@ -1,6 +1,15 @@
-import { test, expect } from '@playwright/test';
+import { test, expect, type Locator } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 import { setTheme, v2 } from './design';
+/** Pastes plain text, which Playwright cannot do without the system clipboard. */
+const pasteText = (box: Locator, text: string) =>
+  box.evaluate((el, value) => {
+    const data = new DataTransfer();
+    data.setData('text/plain', value);
+    el.dispatchEvent(
+      new ClipboardEvent('paste', { clipboardData: data, bubbles: true, cancelable: true })
+    );
+  }, text);
 const applyButton = v2 ? 'Send application' : 'Submit application';
 test.describe.serial('Owner workflows in explicitly isolated development demo', () => {
   let jobUrl = '';
@@ -95,12 +104,11 @@ test.describe.serial('Owner workflows in explicitly isolated development demo', 
     await page
       .getByLabel('Summary', { exact: true })
       .fill('DEMO · Responsible-disclosure publication test.');
-    await page.getByRole('button', { name: 'Content', exact: true }).click();
-    await page
-      .getByLabel('Research content')
-      .fill(
-        '## DEMO advisory\nThis is fictional development content used to verify the publishing workflow.\n\n```js\nconst scope = "DEMO";\n```'
-      );
+    // Pasted Markdown becomes formatted text, as when copying from an AI assistant.
+    await pasteText(
+      page.getByRole('textbox', { name: 'Text', exact: true }),
+      '## DEMO advisory\n\nThis is fictional development content used to verify the publishing workflow.\n\n```js\nconst scope = "DEMO";\n```'
+    );
     await page.getByRole('button', { name: 'Publish', exact: true }).click();
     await page.getByRole('button', { name: 'Publish now', exact: true }).click();
     await expect(page.getByRole('status')).toContainText('published successfully');
@@ -168,14 +176,40 @@ test('publishes an FAQ with one button and no technical fields', async ({ page }
   await page.getByRole('button', { name: 'Publish', exact: true }).click();
   await expect(page.locator('.toast-message')).toContainText('Question: Enter at least 2');
   await page.getByLabel('Question', { exact: true }).fill('DEMO · Can I publish an FAQ easily?');
-  await page.getByLabel('Answer', { exact: true }).fill('Yes');
+  const answer = page.getByRole('textbox', { name: 'Answer', exact: true });
+  await answer.click();
+  await page.keyboard.type('Yes, it is ');
   await page.getByRole('button', { name: 'Bold', exact: true }).click();
-  await expect(page.getByLabel('Answer', { exact: true })).toHaveValue(/\*\*bold text\*\*/);
+  await page.keyboard.type('easy');
+  await expect(answer.locator('strong')).toHaveText('easy');
   await page.getByRole('button', { name: 'Publish', exact: true }).click();
   await expect(page).toHaveURL(/\/admin\/faqs\/(?!new)[^/]+$/);
   await expect(page.getByRole('status')).toContainText('published successfully');
   await page.goto('/faq');
   await expect(page.getByText('DEMO · Can I publish an FAQ easily?').first()).toBeVisible();
+});
+test('writes and publishes a new page without seeing any code', async ({ page }) => {
+  await page.goto('/admin/pages/new');
+  await page.getByLabel('Title', { exact: true }).fill('DEMO Red team');
+  await expect(page.locator('.address-line')).toContainText('xarmoured.tech/demo-red-team');
+  const text = page.getByRole('textbox', { name: 'Page text', exact: true });
+  await text.click();
+  await page.getByLabel('Text style').selectOption('h2');
+  await page.keyboard.type('What we do');
+  await page.keyboard.press('Enter');
+  await page.getByRole('button', { name: 'Bulleted list', exact: true }).click();
+  await page.keyboard.type('Clear scope');
+  await expect(text.locator('h2')).toHaveText('What we do');
+  await expect(text.locator('li')).toHaveText('Clear scope');
+  await page.getByRole('button', { name: 'Publish', exact: true }).click();
+  await page.getByRole('button', { name: 'Publish now', exact: true }).click();
+  await expect(page).toHaveURL(/\/admin\/pages\/(?!new)[^/]+$/);
+  // Opening a page is not an edit.
+  await expect(page.locator('.editor-meta')).toContainText('All changes saved');
+  await page.goto('/demo-red-team');
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('DEMO Red team');
+  await expect(page.locator('main .prose h2')).toContainText('What we do');
+  await expect(page.locator('main .prose li')).toHaveText('Clear scope');
 });
 test('settings save pasted links and keep website features on', async ({ page }) => {
   await page.goto('/admin/settings');
@@ -192,7 +226,13 @@ test('settings save pasted links and keep website features on', async ({ page })
 });
 test('admin screens pass automated accessibility checks', async ({ page }) => {
   test.setTimeout(300000);
-  for (const route of ['/admin', '/admin/pages', '/admin/pages/home', '/admin/settings']) {
+  for (const route of [
+    '/admin',
+    '/admin/pages',
+    '/admin/pages/home',
+    '/admin/pages/new',
+    '/admin/settings',
+  ]) {
     await page.goto(route);
     await expect(page.locator('h1').first()).toBeVisible();
     const result = await new AxeBuilder({ page })
