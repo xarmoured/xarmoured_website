@@ -26,49 +26,65 @@ import {
   Command,
   Globe,
   UserRound,
+  BookOpen,
+  Award,
+  Building2,
+  FileCheck,
   Link2,
   Radio,
   Route,
 } from 'lucide-react';
 import { Brand } from './ui';
-import { can, type Role, type RecordData } from '@/lib/modules';
+import { can, modules, type Role, type RecordData } from '@/lib/modules';
+import { designV2 } from '@/lib/design';
 import { logout } from '@/app/admin/actions';
 const groups = [
-  { label: 'WORKSPACE', items: [['', 'Overview', LayoutDashboard]] },
-  { label: 'SALES', items: [['leads', 'Leads', Inbox]] },
   {
-    label: 'CONTENT',
+    label: '',
+    items: [
+      ['', 'Home', LayoutDashboard],
+      ['settings', 'Settings', Settings],
+    ],
+  },
+  {
+    label: 'Inbox',
+    items: [
+      ['leads', 'Leads', Inbox],
+      ['applications', 'Job applications', Users],
+    ],
+  },
+  {
+    label: 'Website',
     items: [
       ['pages', 'Pages', FileText],
       ['services', 'Services', Layers],
       ['research', 'Research', FlaskConical],
-      ['resources', 'Resources', FileText],
-      ['case_studies', 'Case studies', Layers],
-      ['industries', 'Industries', Globe],
-      ['service_categories', 'Service categories', Layers],
+      ['resources', 'Articles and guides', BookOpen],
+      ['case_studies', 'Case studies', Award],
+      ['industries', 'Industries', Building2],
       ['faqs', 'FAQs', MessageCircle],
-      ['team', 'Team', Users],
-      ['media', 'Media library', Image],
-      ['reports', 'Sample reports', FileText],
-      ['announcements', 'Announcements', Radio],
-    ],
-  },
-  {
-    label: 'CAREERS',
-    items: [
+      ['team', 'Team', UserRound],
       ['jobs', 'Jobs', Briefcase],
-      ['applications', 'Applications', Users],
+      ['reports', 'Sample report', FileCheck],
+      ['announcements', 'Announcement bar', Radio],
+      ['media', 'Images and files', Image],
     ],
   },
-  { label: 'INSIGHTS', items: [['analytics', 'Analytics', ChartNoAxesCombined]] },
   {
-    label: 'SYSTEM',
+    label: 'Setup',
     items: [
-      ['navigation', 'Navigation', Link2],
-      ['seo', 'SEO', Globe],
+      ['seo', 'Google and sharing', Globe],
+      ['navigation', 'Menu links', Link2],
       ['redirects', 'Redirects', Route],
-      ['settings', 'Settings', Settings],
-      ['activity', 'Activity', History],
+      // The current design groups services itself, so categories are only useful with the old one.
+      ...(designV2 ? [] : ([['service_categories', 'Service categories', Layers]] as const)),
+    ],
+  },
+  {
+    label: 'Reports',
+    items: [
+      ['analytics', 'Visitors', ChartNoAxesCombined],
+      ['activity', 'Change history', History],
     ],
   },
 ] as const;
@@ -110,16 +126,19 @@ export function AdminShell({
     setCommand(false);
   }, [path]);
   const actions = [
-    ['Create job', '/admin/jobs/new'],
-    ['Publish research', '/admin/research/new'],
-    ['Edit homepage', '/admin/pages/home'],
-    ['View applicants', '/admin/applications'],
-    ['Find lead', '/admin/leads'],
-    ['Create FAQ', '/admin/faqs/new'],
-    ['Open settings', '/admin/settings'],
-    ['View analytics', '/admin/analytics'],
+    ['Edit the homepage', '/admin/pages/home'],
+    ['Change contact details or social links', '/admin/settings'],
+    ['Add a service', '/admin/services/new'],
+    ['Add research', '/admin/research/new'],
+    ['Add an article or guide', '/admin/resources/new'],
+    ['Add an FAQ', '/admin/faqs/new'],
+    ['Add a team member', '/admin/team/new'],
+    ['Post a job', '/admin/jobs/new'],
+    ['See leads', '/admin/leads'],
+    ['See job applications', '/admin/applications'],
+    ['See visitors', '/admin/analytics'],
   ].filter((a) =>
-    can(user.role, `${a[1].split('/')[2]}:${a[1].includes('new') ? 'update' : 'read'}`)
+    can(user.role, `${a[1].split('/')[2]}:${a[1].endsWith('/new') ? 'update' : 'read'}`)
   );
   const results = searchRecords
     .filter(({ record }) =>
@@ -129,6 +148,10 @@ export function AdminShell({
     )
     .slice(0, 12);
   const current = path.split('/').filter(Boolean).slice(1);
+  const place =
+    groups
+      .flatMap((g) => g.items.map(([key, label]) => ({ key, label })))
+      .find((i) => i.key === (current[0] || ''))?.label || current[0]?.replaceAll('_', ' ');
   return (
     <div className={`admin-app ${collapsed ? 'collapsed' : ''}`}>
       <aside className={`admin-sidebar ${mobile ? 'mobile-open' : ''}`}>
@@ -142,20 +165,12 @@ export function AdminShell({
             <X size={20} />
           </button>
         </div>
-        <div className="workspace-selector">
-          <span className="workspace-icon">X</span>
-          <div>
-            <strong>Xarmoured</strong>
-            <span>{demo ? 'Development workspace' : 'Company workspace'}</span>
-          </div>
-          <span className="workspace-dot" />
-        </div>
         <nav aria-label="Admin navigation">
           {groups
             .filter((g) => g.items.some(([key]) => !key || can(user.role, `${key}:read`)))
             .map((g) => (
               <div className="nav-group" key={g.label}>
-                <span className="nav-group-label">{g.label}</span>
+                {g.label && <span className="nav-group-label">{g.label}</span>}
                 {g.items.map(
                   ([key, label, Icon]) =>
                     (!key || can(user.role, `${key}:read`)) && (
@@ -163,11 +178,13 @@ export function AdminShell({
                         className={`sidebar-link ${path === '/admin' + (key ? '/' + key : '') || (key && path.startsWith('/admin/' + key + '/')) ? 'active' : ''}`}
                         href={'/admin' + (key ? '/' + key : '')}
                         title={label}
+                        aria-current={
+                          path === '/admin' + (key ? '/' + key : '') ? 'page' : undefined
+                        }
                         key={key}
                       >
                         <Icon size={18} />
                         <span>{label}</span>
-                        {key === 'leads' && <span className="nav-mini-label">CRM</span>}
                       </Link>
                     )
                 )}
@@ -207,21 +224,23 @@ export function AdminShell({
               <Menu className="mobile-menu-icon" size={18} />
               <PanelLeftClose className="desktop-menu-icon" size={18} />
             </button>
-            <span className="breadcrumb-root">Workspace</span>
-            <ChevronRight size={13} />
-            <span>{current[0] || 'Overview'}</span>
+            <span>{place}</span>
             {current.length > 1 && (
               <>
                 <ChevronRight size={13} />
-                <span>{current[1] === 'new' ? 'New' : 'Details'}</span>
+                <span>{current[1] === 'new' ? 'New' : 'Edit'}</span>
               </>
             )}
           </div>
           <div className="topbar-actions">
-            <button className="search-trigger" onClick={() => setCommand(true)}>
+            <button
+              aria-label="Search or jump to"
+              className="search-trigger"
+              onClick={() => setCommand(true)}
+            >
               <Search size={15} />
-              <span>Search anything…</span>
-              <kbd>⌘ K</kbd>
+              <span>Search or jump to…</span>
+              <kbd>Ctrl K</kbd>
             </button>
             <Link
               className="notification-button"
@@ -238,20 +257,12 @@ export function AdminShell({
         </header>
         {demo && (
           <div className="admin-demo">
-            DEMO WORKSPACE · Fictional records · Local persistence · Email disabled
+            Demo workspace. The records are made up and no email is sent.
           </div>
         )}
         <main className="admin-main" id="main">
           {children}
         </main>
-        <footer className="admin-footer">
-          <span>
-            <i className="signal-dot" /> Xarmoured workspace
-          </span>
-          <span>
-            {demo ? 'DEVELOPMENT' : 'SECURE ADMIN'} <span className="footer-sep">/</span> V1.0
-          </span>
-        </footer>
       </div>
       <dialog
         ref={dialog}
@@ -276,7 +287,7 @@ export function AdminShell({
           </button>
         </div>
         <div className="command-results">
-          <span className="eyebrow">QUICK ACTIONS</span>
+          <span className="eyebrow">Shortcuts</span>
           {actions
             .filter((a) => a[0].toLowerCase().includes(query.toLowerCase()))
             .map((a) => (
@@ -288,13 +299,13 @@ export function AdminShell({
             ))}
           {query && (
             <>
-              <span className="eyebrow">RECORDS</span>
+              <span className="eyebrow">Your content</span>
               {results.map(({ module, record }) => (
                 <Link key={record.id} href={`/admin/${module}/${record.id}`}>
                   <FileText size={15} />
                   <span>
                     {record.title}
-                    <small>{module}</small>
+                    <small>{modules[module]?.label}</small>
                   </span>
                   <ArrowUpRight size={15} />
                 </Link>

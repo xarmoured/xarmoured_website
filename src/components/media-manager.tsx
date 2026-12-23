@@ -14,25 +14,24 @@ export function MediaManager({ records, writable }: { records: RecordData[]; wri
     <>
       <div className="admin-page-heading">
         <div>
-          <span className="eyebrow">ASSET WORKSPACE</span>
           <h1>
-            Media library<span className="heading-count">{records.length}</span>
+            Images and files<span className="heading-count">{records.length}</span>
           </h1>
-          <p>A home for your visuals, reports, and company assets.</p>
+          <p>Upload here, then choose the file from any page, or upload directly while editing.</p>
         </div>
       </div>
       {writable && (
         <div className="media-upload">
           <div>
             <Upload size={23} />
-            <h3>Upload an asset.</h3>
-            <p>Images and PDFs, up to 10 MB. Resume files live separately in private storage.</p>
+            <h3>Upload a file</h3>
+            <p>Images and PDFs, up to 10 MB.</p>
           </div>
           <label>
-            Storage visibility
+            Who can see it
             <select value={bucket} onChange={(e) => setBucket(e.target.value)}>
-              <option value="public-assets">Public assets</option>
-              <option value="private-internal">Private internal</option>
+              <option value="public-assets">Everyone (for the website)</option>
+              <option value="private-internal">Only your team</option>
             </select>
           </label>
           <label className="button secondary compact">
@@ -50,7 +49,7 @@ export function MediaManager({ records, writable }: { records: RecordData[]; wri
                 try {
                   const res = await fetch('/api/admin/media-upload', { method: 'POST', body: fd });
                   const b = await res.json();
-                  setMessage(b.error || 'Asset uploaded successfully.');
+                  setMessage(b.error || 'File uploaded.');
                   if (res.ok) router.refresh();
                 } catch {
                   setMessage('Upload failed. Please try again.');
@@ -81,28 +80,30 @@ export function MediaManager({ records, writable }: { records: RecordData[]; wri
             <div>
               <h3>{r.title}</h3>
               <p>
-                {r.data.bucket === 'private-internal' ? 'Private internal asset' : 'Public asset'}
+                {r.data.bucket === 'private-internal'
+                  ? 'Only your team can see this'
+                  : 'Can be used on the website'}
               </p>
               <div className="button-row">
                 {r.data.url && (
                   <button
                     onClick={async () => {
                       await navigator.clipboard.writeText(r.data.url);
-                      setMessage('Asset URL copied.');
+                      setMessage('Link copied.');
                     }}
                   >
                     <Copy size={14} />
-                    Copy URL
+                    Copy link
                   </button>
                 )}
                 <Link href={`/admin/media/${r.id}`}>
-                  Edit metadata <ArrowUpRight size={14} />
+                  Edit details <ArrowUpRight size={14} />
                 </Link>
               </div>
               {writable && <RecordActions module="media" id={r.id} media />}
               {r.data.path && (
                 <a href={`/api/admin/asset/${r.id}`} target="_blank" className="text-link">
-                  Preview asset ↗
+                  Open file ↗
                 </a>
               )}
             </div>
