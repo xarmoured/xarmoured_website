@@ -51,6 +51,10 @@ const guides: Record<string, Record<string, Guide>> = {
       label: 'Page text',
       help: 'Leave empty to keep the built-in text, where the page has some.',
     },
+    video_url: {
+      label: 'YouTube video',
+      help: 'Paste the link of one video. Leave empty to show no video.',
+    },
     primary_label: { label: 'Main button: text' },
     primary_url: { label: 'Main button: link', help: 'For example /assessment.' },
     secondary_label: { label: 'Second link: text' },
@@ -215,6 +219,8 @@ export function guideField(
   slug?: string,
   v2 = designV2
 ): (Field & { help?: string }) | null {
+  // Only the v2 Protocol page has a place for a video.
+  if (module === 'pages' && field.key === 'video_url' && !(v2 && slug === 'protocol')) return null;
   const guide = { ...shared[field.key], ...guides[module]?.[field.key] };
   if (v2) {
     if (guide.hidden) return null;

@@ -1,3 +1,4 @@
+import { youtubeId } from './youtube';
 import { z } from 'zod';
 import { safeUrl } from './forms';
 // Public form schemas live in ./forms so client forms do not bundle this file (module and role
@@ -223,6 +224,7 @@ export const modules: Record<string, Module> = {
         f(`lifecycle_${key}`, `Lifecycle: ${key}`, 'textarea', 'Lifecycle')
       ),
       f('content', 'Page content', 'markdown', 'Content'),
+      f('video_url', 'YouTube video', 'url', 'Content'),
       ...seo,
     ],
   },
@@ -629,6 +631,12 @@ export function recordSchema(module: string) {
             code: 'custom',
             path: ['data', field.key],
             message: 'Use a safe https URL or an internal path.',
+          });
+        if (field.key === 'video_url' && value && !youtubeId(value))
+          ctx.addIssue({
+            code: 'custom',
+            path: ['data', field.key],
+            message: 'Use a link to one YouTube video, for example https://youtu.be/…',
           });
         if (field.type === 'email' && value && !z.email().safeParse(value).success)
           ctx.addIssue({
