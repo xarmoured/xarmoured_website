@@ -170,6 +170,7 @@ export default async function PublicPage({
           {previewBanner}
           <ProtocolV2
             extra={page?.data.content}
+            videoUrl={page?.data.video_url}
             salesEmail={settings.sales_email}
             breadcrumbs={<Breadcrumbs items={[{ label: 'Protocol', href: '/protocol' }]} />}
           />

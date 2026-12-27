@@ -31,6 +31,15 @@ describe('ProtocolV2', () => {
     expect(main).not.toMatch(/simulator|Sentinel|Defender|Splunk|Security Onion|Slack/);
   });
 
+  it('shows a video only for a YouTube link', () => {
+    const page = (videoUrl?: string) =>
+      renderToStaticMarkup(h(ProtocolV2, { breadcrumbs: null, videoUrl }));
+    expect(page('https://youtu.be/dQw4w9WgXcQ')).toContain('Play video');
+    expect(page('https://youtu.be/dQw4w9WgXcQ')).not.toContain('<iframe');
+    for (const none of [undefined, '', 'https://example.com/watch?v=dQw4w9WgXcQ'])
+      expect(page(none)).not.toContain('v2-video');
+  });
+
   it('offers a conversation, never a primary button, for Protocol', () => {
     expect(main).toContain('href="/assessment?topic=protocol"');
     expect(main).not.toContain('class="v2-button"');

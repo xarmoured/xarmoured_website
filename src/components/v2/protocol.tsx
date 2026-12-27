@@ -13,6 +13,7 @@ import {
   validationLoop,
   validationQuestions,
 } from '@/lib/capabilities';
+import { youtubeId } from '@/lib/youtube';
 import type { ReactNode } from 'react';
 import { CtaBand } from './cta-band';
 import { overviewShot, SHOT_CAPTION } from './protocol-shots';
@@ -21,6 +22,7 @@ import { SectionHead } from './section-head';
 import { Shot } from './shot';
 import { Tag } from './tag';
 import { TextLink } from './text-link';
+import { Video } from './video';
 
 const RELATION: [string, string][] = [
   ['Services provide practice.', 'Real assessments show where security work actually breaks down.'],
@@ -67,14 +69,18 @@ function Section({
 
 export function ProtocolV2({
   extra,
+  videoUrl,
   salesEmail,
   breadcrumbs,
 }: {
   /** Optional CMS Markdown from the `protocol` page record. */
   extra?: string;
+  /** Optional YouTube link from the same record. Anything else shows no video. */
+  videoUrl?: string;
   salesEmail?: string;
   breadcrumbs: ReactNode;
 }) {
+  const video = youtubeId(videoUrl);
   return (
     <div className="v2-page v2-protocol-page">
       <section className="v2-block v2-page-top" aria-labelledby="protocol-title">
@@ -105,6 +111,16 @@ export function ProtocolV2({
           <Shot image={overviewShot} caption={SHOT_CAPTION} className="v2-shot-spaced" eager />
         </div>
       </section>
+
+      {video && (
+        <Section
+          id="video-title"
+          title="Watch Protocol."
+          lead="The platform in use. The video plays from YouTube."
+        >
+          <Video id={video} title="Protocol by Xarmoured" />
+        </Section>
+      )}
 
       <Section
         id="tour-title"
