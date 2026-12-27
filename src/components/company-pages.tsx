@@ -8,7 +8,12 @@ import {
   MaturityTag,
 } from '@/components/protocol';
 import { Markdown } from '@/components/markdown';
-import { validationQuestions, maturityDefinitions, designGoals } from '@/lib/capabilities';
+import {
+  validationQuestions,
+  maturityDefinitions,
+  designGoals,
+  exerciseFlow,
+} from '@/lib/capabilities';
 import type { RecordData } from '@/lib/modules';
 
 export function ProtocolPage({ extra }: { extra?: string }) {
@@ -79,7 +84,7 @@ export function ProtocolPage({ extra }: { extra?: string }) {
         <span className="eyebrow">04 / ARCHITECTURE</span>
         <h2>Four components, one shared foundation.</h2>
         <p>
-          Labels show what we are prepared to claim today. Nothing on this page is available to use.
+          Labels show what we are prepared to claim today. All four components are available now.
         </p>
         <dl className="xa-maturity-key">
           {(['available', 'development', 'planned'] as const).map((m) => (
@@ -111,7 +116,24 @@ export function ProtocolPage({ extra }: { extra?: string }) {
       </section>
 
       <section className="xa-protocol-section">
-        <span className="eyebrow">06 / XARMOURED AND PROTOCOL</span>
+        <span className="eyebrow">06 / EXERCISES</span>
+        <h2>Rehearse a real attacker, with your defenders.</h2>
+        <p>
+          An exercise turns “would we catch this?” into a recorded answer. Your team carries out the
+          steps, and gaps become a draft detection rule or a finding.
+        </p>
+        <div className="xa-company-principles">
+          {exerciseFlow.map(([t, p]) => (
+            <div key={t}>
+              <h3>{t}</h3>
+              <p>{p}</p>
+            </div>
+          ))}
+        </div>
+      </section>
+
+      <section className="xa-protocol-section">
+        <span className="eyebrow">07 / XARMOURED AND PROTOCOL</span>
         <h2>Xarmoured is the company. Protocol is its proprietary platform.</h2>
         <div className="xa-company-principles">
           {[
@@ -141,14 +163,17 @@ export function ProtocolPage({ extra }: { extra?: string }) {
       </section>
 
       <section className="xa-protocol-section">
-        <span className="eyebrow">07 / WHAT PROTOCOL IS NOT</span>
+        <span className="eyebrow">08 / WHAT PROTOCOL IS NOT</span>
         <h2>Clear about its limits.</h2>
         <ul className="xa-questions">
           <li>
-            Not a SIEM or an EDR. It records and validates detections; it works with those tools,
-            never replacing them.
+            Not a SIEM or an EDR. It records and validates detections; it reads alerts from those
+            tools and never replaces them.
           </li>
-          <li>Not a vulnerability scanner. People test; Protocol keeps the record.</li>
+          <li>
+            Not a vulnerability scanner. People test and people carry out the attack steps; Protocol
+            keeps the record.
+          </li>
           <li>
             Not an AI that decides. AI only drafts from a finding’s own records, cites its sources,
             and a person approves.
@@ -158,7 +183,7 @@ export function ProtocolPage({ extra }: { extra?: string }) {
       </section>
 
       <section className="xa-protocol-section">
-        <span className="eyebrow">08 / WHO IT IS FOR</span>
+        <span className="eyebrow">09 / WHO IT IS FOR</span>
         <h2>Teams that need a durable record of security work.</h2>
         <p>
           Penetration testing teams and consultancies, product security teams, and security

@@ -1403,10 +1403,10 @@
   color: var(--ink);
   font-weight: 600;
 }
-/* Protocol: what is built today, four groups. */
+/* Protocol: what is built today, six groups. */
 .public-site[data-design='v2'] .v2-built {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr));
   gap: var(--space-6) var(--space-7);
   border-top: 1px solid var(--rule);
   padding-top: var(--space-5);

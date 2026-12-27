@@ -1,5 +1,5 @@
 // v2 Protocol page (docs/v2/03-pages.md, Protocol). Protocol is available (checked against its
-// repository, v1.167), so the first screen leads with the "Available now" tag; every claim carries a
+// repository, v2.1.45), so the first screen leads with the "Available now" tag; every claim carries a
 // maturity label from src/lib/capabilities.ts, and every screenshot is the real product on labelled demo data.
 // "Get access to Protocol" is a link, not a button: "Request an assessment" is the only name for
 // the primary action.
@@ -7,6 +7,7 @@ import { Markdown } from '@/components/markdown';
 import {
   designGoals,
   evidenceLifecycle,
+  exerciseFlow,
   protocolBuilt,
   protocolComponents,
   validationLoop,
@@ -35,8 +36,8 @@ const RELATION: [string, string][] = [
 ];
 
 const NOT_PROTOCOL = [
-  'Not a SIEM or an EDR. It records and validates detections; it works with those tools, never replacing them.',
-  'Not a vulnerability scanner. People test; Protocol keeps the record.',
+  'Not a SIEM or an EDR. It records and validates detections; it reads alerts from those tools and never replaces them.',
+  'Not a vulnerability scanner. People test and people carry out the attack steps; Protocol keeps the record.',
   'Not an AI that decides. AI only drafts from a finding’s own records, cites its sources, and a person approves.',
   'Not a managed service or a monitoring operation.',
 ];
@@ -149,6 +150,21 @@ export function ProtocolV2({
             </div>
           ))}
         </div>
+      </Section>
+
+      <Section
+        id="exercise-title"
+        title="Rehearse a real attacker, with your defenders."
+        lead="An exercise turns “would we catch this?” into a recorded answer. Your team carries out the steps, and gaps become a draft detection rule or a finding."
+      >
+        <dl className="v2-pairs">
+          {exerciseFlow.map(([t, p]) => (
+            <div key={t}>
+              <dt>{t}</dt>
+              <dd>{p}</dd>
+            </div>
+          ))}
+        </dl>
       </Section>
 
       <Section
