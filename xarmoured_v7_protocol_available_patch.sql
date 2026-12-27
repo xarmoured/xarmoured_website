@@ -44,4 +44,10 @@ update public.records
  where module = 'faqs' and slug = 'is-protocol-available'
    and data->>'answer' ilike '%under active development%';
 
+-- 4. PROTOCOL VIDEO: shown once the matching code is deployed. Kept if a link is already set.
+update public.records
+   set data = data || $xj${"video_url": "https://youtu.be/RcMH6kKVt3I"}$xj$::jsonb,
+       updated_at = now()
+ where module = 'pages' and slug = 'protocol' and coalesce(data->>'video_url', '') = '';
+
 commit;
