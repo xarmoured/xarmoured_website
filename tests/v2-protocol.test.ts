@@ -5,7 +5,7 @@ import { ProtocolV2 } from '../src/components/v2/protocol';
 import { evidenceLifecycle, maturityTagLabel, protocolComponents } from '../src/lib/capabilities';
 
 describe('Protocol claims', () => {
-  it('labels every lifecycle step and component as available (repo v1.167 checked)', () => {
+  it('labels every lifecycle step and component as available (repo v2.1.45 checked)', () => {
     for (const s of evidenceLifecycle) expect(s.maturity).toBe('available');
     for (const c of protocolComponents) expect(c.maturity).toBe('available');
   });
@@ -25,6 +25,10 @@ describe('ProtocolV2', () => {
   it('never labels any part of Protocol as in development or planned', () => {
     expect(main).not.toContain(maturityTagLabel.development);
     expect(main).not.toContain(maturityTagLabel.planned);
+  });
+
+  it('does not advertise what Protocol itself marks unverified or switched off', () => {
+    expect(main).not.toMatch(/simulator|Sentinel|Defender|Splunk|Security Onion|Slack/);
   });
 
   it('offers a conversation, never a primary button, for Protocol', () => {

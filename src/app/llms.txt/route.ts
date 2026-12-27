@@ -47,7 +47,7 @@ export async function GET() {
       title: 'Protocol',
       path: '/protocol',
       summary:
-        'the security engineering platform: evidence, findings, retests and detection validation on one record (available now)',
+        'the security engineering platform: evidence, findings, retests, attack exercises and detection validation on one record (available now)',
     },
     {
       title: 'Partners and collaboration',
