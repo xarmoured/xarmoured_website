@@ -7,6 +7,7 @@ import '@/styles/v2-motion.css';
 import { PublicHeader, PublicFooter } from '@/components/public-shell';
 import { listRecords, siteSettings, isDemo } from '@/lib/server';
 import { AnalyticsTracker } from '@/components/tracker';
+import { WebAnalytics } from '@/components/web-analytics';
 import { headers } from 'next/headers';
 import { siteOrigin } from '@/lib/seo';
 import { designV2 } from '@/lib/design';
@@ -154,6 +155,7 @@ export default async function PublicLayout({ children }: { children: React.React
       )}
       {designV2 && <Interactions />}
       <AnalyticsTracker />
+      <WebAnalytics />
     </div>
   );
 }
