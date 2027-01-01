@@ -1,3 +1,4 @@
+import { youtubeId } from './youtube';
 import { z } from 'zod';
 import { safeUrl } from './forms';
 // Public form schemas live in ./forms so client forms do not bundle this file (module and role
@@ -79,7 +80,7 @@ export const modules: Record<string, Module> = {
   },
   research: {
     label: 'Research',
-    singular: 'Research entry',
+    singular: 'Research',
     description: 'Original work. Responsible disclosure. Lasting impact.',
     statuses: ['draft', 'published', 'archived'],
     publicPath: '/research',
@@ -223,6 +224,7 @@ export const modules: Record<string, Module> = {
         f(`lifecycle_${key}`, `Lifecycle: ${key}`, 'textarea', 'Lifecycle')
       ),
       f('content', 'Page content', 'markdown', 'Content'),
+      f('video_url', 'YouTube video', 'url', 'Content'),
       ...seo,
     ],
   },
@@ -288,6 +290,8 @@ export const modules: Record<string, Module> = {
       f('timeline', 'Preferred timeline', undefined, 'Scope'),
       f('compliance', 'Compliance requirements', undefined, 'Scope'),
       f('message', 'Customer notes', 'textarea', 'Scope'),
+      f('consent_text', 'Agreed to', 'textarea', 'Consent'),
+      f('consent_at', 'Agreed at', undefined, 'Consent'),
       f('value', 'Estimated value', 'number', 'Internal'),
       f('next_action', 'Next action', undefined, 'Internal'),
       f('assigned_to', 'Assigned person', undefined, 'Internal'),
@@ -296,7 +300,7 @@ export const modules: Record<string, Module> = {
     ],
   },
   applications: {
-    label: 'Applications',
+    label: 'Job applications',
     singular: 'Application',
     description: 'Find the people who see what others miss.',
     statuses: [
@@ -324,11 +328,13 @@ export const modules: Record<string, Module> = {
       f('why', 'Why Xarmoured?', 'textarea', 'Profile'),
       f('research', 'Security research', 'textarea', 'Profile'),
       f('resume_path', 'Private resume path', undefined, 'Profile'),
+      f('consent_text', 'Agreed to', 'textarea', 'Consent'),
+      f('consent_at', 'Agreed at', undefined, 'Consent'),
     ],
   },
   navigation: {
-    label: 'Navigation',
-    singular: 'Navigation link',
+    label: 'Menu links',
+    singular: 'Menu link',
     description: 'Keep the next step intuitive.',
     statuses: ['published', 'inactive'],
     fields: [
@@ -371,10 +377,13 @@ export const modules: Record<string, Module> = {
       f('company', 'Company display name', undefined, 'Company'),
       f('description', 'Short description', 'textarea', 'Company'),
       f('legal_name', 'Legal entity name', undefined, 'Company'),
+      f('registration', 'Registration number', undefined, 'Company'),
       f('country', 'Country', undefined, 'Company'),
       f('address', 'Address', 'textarea', 'Company'),
       f('phone', 'Phone', undefined, 'Contact'),
       f('sales_email', 'Sales email', 'email', 'Contact'),
+      f('privacy_contact', 'Person for privacy questions', undefined, 'Contact'),
+      f('privacy_email', 'Privacy email', 'email', 'Contact'),
       f('support_email', 'Support email', 'email', 'Contact'),
       f('careers_email', 'Careers email', 'email', 'Contact'),
       f('security_email', 'Security email', 'email', 'Contact'),
@@ -389,9 +398,11 @@ export const modules: Record<string, Module> = {
       ),
       f('disclosure_policy_enabled', 'Publish reviewed disclosure policy', 'checkbox', 'Security'),
       f('linkedin', 'LinkedIn', 'url', 'Social'),
-      f('github', 'GitHub', 'url', 'Social'),
+      f('facebook', 'Facebook', 'url', 'Social'),
+      f('instagram', 'Instagram', 'url', 'Social'),
       f('twitter', 'X / Twitter', 'url', 'Social'),
       f('youtube', 'YouTube', 'url', 'Social'),
+      f('github', 'GitHub', 'url', 'Social'),
       f('founder_website', 'Founder website', 'url', 'Social'),
       f('assessment_enabled', 'Enable assessment requests', 'checkbox', 'Sales'),
       f('booking_url', 'Cal.com booking URL', 'url', 'Sales'),
@@ -439,8 +450,8 @@ export const modules: Record<string, Module> = {
     ],
   },
   media: {
-    label: 'Media',
-    singular: 'Asset',
+    label: 'Images and files',
+    singular: 'File',
     description: 'Your assets, organized and protected.',
     statuses: ['published', 'private', 'archived'],
     fields: [
@@ -458,8 +469,8 @@ export const modules: Record<string, Module> = {
     fields: [f('summary', 'Summary', 'textarea'), f('order', 'Display order', 'number')],
   },
   resources: {
-    label: 'Resources',
-    singular: 'Resource',
+    label: 'Articles and guides',
+    singular: 'Article or guide',
     description: 'Publish reviewed articles, guides and downloads.',
     statuses: ['draft', 'published', 'archived'],
     publicPath: '/resources',
@@ -601,10 +612,17 @@ export function recordSchema(module: string) {
   if (!config) throw new Error('Unknown module');
   return z
     .object({
-      title: z.string().trim().min(2).max(180),
+      title: z
+        .string()
+        .trim()
+        .min(2, 'Enter at least 2 characters.')
+        .max(180, 'Use up to 180 characters.'),
       slug: z
         .string()
-        .regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/)
+        .regex(
+          /^[a-z0-9]+(?:-[a-z0-9]+)*$/,
+          'Use small letters, numbers and hyphens, for example api-testing.'
+        )
         .max(180),
       status: z.enum(config.statuses as [string, ...string[]]),
       data: z.record(
@@ -620,6 +638,12 @@ export function recordSchema(module: string) {
             code: 'custom',
             path: ['data', field.key],
             message: 'Use a safe https URL or an internal path.',
+          });
+        if (field.key === 'video_url' && value && !youtubeId(value))
+          ctx.addIssue({
+            code: 'custom',
+            path: ['data', field.key],
+            message: 'Use a link to one YouTube video, for example https://youtu.be/…',
           });
         if (field.type === 'email' && value && !z.email().safeParse(value).success)
           ctx.addIssue({

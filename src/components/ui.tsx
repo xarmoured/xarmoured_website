@@ -1,6 +1,7 @@
 'use client';
 import { ArrowUpRight, Shield, Globe, Code2, Cloud, Smartphone, Network } from 'lucide-react';
 import Link from 'next/link';
+import { track } from '@/lib/track';
 export function Brand({ small = false }: { small?: boolean }) {
   return (
     <Link href="/" className={`brand ${small ? 'small' : ''}`} aria-label="Xarmoured home">
@@ -34,13 +35,7 @@ export function ButtonLink({
       className={`button ${secondary ? 'secondary' : ''}`}
       href={href}
       onClick={() => {
-        if (event)
-          fetch('/api/events', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ event, path: window.location.pathname }),
-            keepalive: true,
-          }).catch(() => {});
+        if (event) track(event, window.location.pathname);
       }}
     >
       {children}

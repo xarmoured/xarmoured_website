@@ -13,7 +13,9 @@ import {
 import { ButtonLink, ServiceIcon, Status } from '@/components/ui';
 import { Markdown } from '@/components/markdown';
 import { SubmissionForm } from '@/components/submission-form';
+import { isPolicy, POLICY_META, POLICY_SLUGS, policyContent } from '@/lib/policies';
 import { ProcessTimeline, ReportPreview, PublicationList } from '@/components/public-experiences';
+import { disclosureText } from '@/lib/disclosure-text';
 import { lifecycle } from '@/lib/lifecycle';
 import { enquiryTopics, researchAttribution } from '@/lib/capabilities';
 import { ProtocolPage, PartnersPage, SolutionsPage } from '@/components/company-pages';
@@ -60,7 +62,7 @@ export async function generateMetadata({
   const r =
     module && path[1]
       ? await getRecord(module, path[1], true)
-      : !module
+      : !module && !isPolicy(path[0])
         ? await getRecord('pages', path[0], true)
         : undefined;
   const labels: Record<string, string> = {
@@ -78,8 +80,10 @@ export async function generateMetadata({
     partners: 'Partners and collaboration',
     industries: 'Solutions',
     faq: 'Penetration testing FAQs',
+    ...Object.fromEntries(POLICY_SLUGS.map((slug) => [slug, POLICY_META[slug].title])),
   };
   const fallbackDescriptions: Record<string, string> = {
+    ...Object.fromEntries(POLICY_SLUGS.map((slug) => [slug, POLICY_META[slug].summary])),
     faq: 'Answers about scope, manual testing, reports, production safeguards and retesting.',
     protocol:
       'Protocol is Xarmoured’s security engineering platform. It carries evidence from finding to fix to retest on one provable record. Available now.',
@@ -169,6 +173,7 @@ export default async function PublicPage({
           {previewBanner}
           <ProtocolV2
             extra={page?.data.content}
+            videoUrl={page?.data.video_url}
             salesEmail={settings.sales_email}
             breadcrumbs={<Breadcrumbs items={[{ label: 'Protocol', href: '/protocol' }]} />}
           />
@@ -439,6 +444,7 @@ export default async function PublicPage({
           />
         </>
       );
+    const fixedText = disclosureText(Boolean(policy?.data.content));
     return (
       <div className="wrap section narrow">
         {previewBanner}
@@ -481,17 +487,10 @@ export default async function PublicPage({
         </div>
         <div className="xa-service-section">
           <h2>Respect the boundary.</h2>
-          <p>
-            This page does not authorize testing. Avoid accessing other people's data, service
-            disruption, social engineering or testing third-party systems. Do not include secrets in
-            an initial message.
-          </p>
+          <p>{fixedText.boundary}</p>
         </div>
         {policy?.data.content && <Markdown>{policy.data.content}</Markdown>}
-        <p>
-          Xarmoured does not currently operate a paid bug bounty program. This page does not offer
-          rewards, guaranteed response or remediation deadlines, or authorization to test systems.
-        </p>
+        <p>{fixedText.closing}</p>
       </div>
     );
   }
@@ -1404,17 +1403,32 @@ export default async function PublicPage({
       </div>
     );
   }
-  if (['privacy', 'terms', 'labs'].includes(section)) {
-    if (section === 'labs' && !settings.labs_enabled) notFound();
+  if (isPolicy(section)) {
+    const { title, summary } = POLICY_META[section];
+    const content = policyContent(section, settings);
+    if (designV2)
+      return (
+        <CmsPageV2
+          title={title}
+          summary={summary}
+          content={content}
+          cta={false}
+          breadcrumbs={<Breadcrumbs items={[{ label: title, href: `/${section}` }]} />}
+        />
+      );
+    return (
+      <div className="wrap section narrow">
+        {intro('LEGAL', title, summary)}
+        <Markdown>{content}</Markdown>
+      </div>
+    );
+  }
+  if (section === 'labs') {
+    if (!settings.labs_enabled) notFound();
     const page = await getRecord('pages', section, !previewPage);
-    const legalFallback =
-      section === 'privacy'
-        ? 'Assessment and career forms collect the information you choose to submit so Xarmoured can review your request or application. Resumes and internal business records are restricted to authorized administrators. Contact the company to request access or deletion. A complete retention and privacy policy must be reviewed before production launch.'
-        : section === 'terms'
-          ? 'Engagement scope, authorization, confidentiality, and commercial terms are agreed separately before testing begins. Website information does not authorize security testing. Contact Xarmoured to discuss an engagement.'
-          : 'Our tooling grows from the problems we encounter during real security work.';
-    if (designV2) {
-      const title = page?.title || section[0].toUpperCase() + section.slice(1);
+    const title = page?.title || 'Labs';
+    const fallback = 'Our tooling grows from the problems we encounter during real security work.';
+    if (designV2)
       return (
         <>
           {previewBanner}
@@ -1422,33 +1436,17 @@ export default async function PublicPage({
             title={title}
             summary={page?.data.summary}
             content={page?.data.content}
-            fallback={legalFallback}
-            cta={section === 'labs'}
+            fallback={fallback}
             salesEmail={settings.sales_email}
-            breadcrumbs={<Breadcrumbs items={[{ label: title, href: `/${section}` }]} />}
+            breadcrumbs={<Breadcrumbs items={[{ label: title, href: '/labs' }]} />}
           />
         </>
       );
-    }
     return (
       <div className="wrap section narrow">
         {previewBanner}
-        {intro(
-          section.toUpperCase(),
-          page?.title || section[0].toUpperCase() + section.slice(1),
-          page?.data.summary || ''
-        )}
-        {page ? (
-          <Markdown>{page.data.content || ''}</Markdown>
-        ) : (
-          <p>
-            {section === 'privacy'
-              ? 'Assessment and career forms collect the information you choose to submit so Xarmoured can review your request or application. Resumes and internal business records are restricted to authorized administrators. Contact the company to request access or deletion. A complete retention and privacy policy must be reviewed before production launch.'
-              : section === 'terms'
-                ? 'Engagement scope, authorization, confidentiality, and commercial terms are agreed separately before testing begins. Website information does not authorize security testing. Contact Xarmoured to discuss an engagement.'
-                : 'Our tooling grows from the problems we encounter during real security work.'}
-          </p>
-        )}
+        {intro('LABS', title, page?.data.summary || '')}
+        {page ? <Markdown>{page.data.content || ''}</Markdown> : <p>{fallback}</p>}
       </div>
     );
   }

@@ -1,5 +1,6 @@
 import type { MetadataRoute } from 'next';
 import { listRecords, siteSettings } from '@/lib/server';
+import { POLICY_SLUGS } from '@/lib/policies';
 import { siteOrigin } from '@/lib/seo';
 import { isCanonicalElsewhere } from '@/lib/canonical';
 export const dynamic = 'force-dynamic';
@@ -26,15 +27,15 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     '/about',
     '/resources',
     '/assessment',
-    '/privacy',
-    '/terms',
+    ...POLICY_SLUGS.map((slug) => `/${slug}`),
     '/security',
     '/faq',
   ].forEach((p) => add(p));
   if (settings.research_enabled !== false) add('/research');
   if (settings.careers_enabled !== false) add('/careers');
   if (settings.sample_report_enabled !== false) add('/sample-report');
-  const reserved = new Set([
+  const reserved = new Set<string>([
+    ...POLICY_SLUGS,
     'home',
     'services',
     'research',

@@ -51,6 +51,15 @@ describe('SiteFooter', () => {
     expect(html.match(/type="radio"/g)).toHaveLength(3);
   });
 
+  it('shows all six social profiles as icons, in order', () => {
+    const keys = ['linkedin', 'facebook', 'instagram', 'twitter', 'youtube', 'github'];
+    const settings = Object.fromEntries(keys.map((k) => [k, `https://example.com/${k}`]));
+    const html = renderToStaticMarkup(h(SiteFooter, { settings, links: [], services }));
+    expect([...html.matchAll(/href="https:\/\/example\.com\/(\w+)"/g)].map((m) => m[1])).toEqual(
+      keys
+    );
+  });
+
   it('respects settings and drops unsafe social links', () => {
     const html = renderToStaticMarkup(
       h(SiteFooter, {

@@ -150,9 +150,61 @@ export default async function AdminPage({ params }: { params: Promise<{ path: st
             updated_at: '',
           }
         : undefined);
+    // Records to tick, for the fields that store one id or slug per line.
+    const keys = config.fields.map((f) => f.key);
+    const pick = async (key: string, source: string, value: 'id' | 'slug') =>
+      keys.includes(key)
+        ? {
+            [key]: (await listRecords(source))
+              .filter((r) => r.status !== 'archived' && r.id !== record?.id)
+              .map((r) => ({
+                value: r[value],
+                label: r.status === 'published' ? r.title : `${r.title} (${r.status})`,
+              })),
+          }
+        : {};
+    const choices = Object.assign(
+      {},
+      ...(await Promise.all([
+        pick('faq_ids', 'faqs', 'id'),
+        pick('related_services', 'services', 'slug'),
+        pick('related_research', 'research', 'slug'),
+      ]))
+    );
+    const assets = keys.some((k) => ['og_image', 'photo', 'file', 'download'].includes(k))
+      ? (await listRecords('media'))
+          .filter((r) => r.data.url && r.status === 'published')
+          .map((r) => ({
+            url: String(r.data.url),
+            title: r.title,
+            image: !String(r.data.url).toLowerCase().endsWith('.pdf'),
+          }))
+      : [];
     const defaults = module === 'jobs' && !record ? await siteSettings() : {};
     return (
       <>
+        <Editor
+          key={record?.id || module}
+          module={module}
+          record={initial?.id ? initial : undefined}
+          writable={writable}
+          notes={notes}
+          timeline={timeline}
+          choices={choices}
+          assets={assets}
+          canUpload={can(user.role, 'media:update')}
+          defaultData={
+            module === 'jobs'
+              ? {
+                  accept_applications: true,
+                  remote: ['remote', 'hybrid', 'onsite'].includes(defaults.remote)
+                    ? defaults.remote
+                    : 'remote',
+                  employment: 'Full time',
+                }
+              : {}
+          }
+        />
         {module === 'settings' && (
           <div className="integration-status">
             <span>Integrations</span>
@@ -173,26 +225,6 @@ export default async function AdminPage({ params }: { params: Promise<{ path: st
             records={(await listRecords('applications')).filter((r) => r.data.job_id === record.id)}
           />
         )}
-        <Editor
-          key={record?.id || module}
-          module={module}
-          record={initial?.id ? initial : undefined}
-          writable={writable}
-          notes={notes}
-          timeline={timeline}
-          relatedFaqs={module === 'services' ? await listRecords('faqs') : []}
-          defaultData={
-            module === 'jobs'
-              ? {
-                  accept_applications: true,
-                  remote: ['remote', 'hybrid', 'onsite'].includes(defaults.remote)
-                    ? defaults.remote
-                    : 'remote',
-                  employment: 'Full time',
-                }
-              : {}
-          }
-        />
       </>
     );
   }

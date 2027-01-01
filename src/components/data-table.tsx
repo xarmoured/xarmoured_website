@@ -3,7 +3,6 @@ import { useState, useMemo, useRef } from 'react';
 import Link from 'next/link';
 import {
   Search,
-  SlidersHorizontal,
   Plus,
   ArrowUpRight,
   ArrowDownUp,
@@ -16,8 +15,29 @@ import {
   MoreHorizontal,
 } from 'lucide-react';
 import { modules, type RecordData } from '@/lib/modules';
+import { noun } from '@/lib/admin-ui';
 import { Status } from './ui';
 import { ContentOrder } from './content-order';
+/** What each list controls, in the owner's terms. */
+const GUIDE: Record<string, string> = {
+  pages: 'The text on your homepage and other pages. Choose one to edit it.',
+  services: 'Each service has its own page. Use “Change order” to set how they are listed.',
+  research: 'Vulnerabilities and advisories you have published.',
+  resources: 'Articles, guides and downloads.',
+  case_studies: 'Client work you have permission to show.',
+  industries: 'One page for each industry you work with.',
+  faqs: 'Questions and answers on the FAQ page and service pages.',
+  team: 'People shown on the About page.',
+  jobs: 'Open roles on the Careers page.',
+  reports: 'The sample report visitors can download.',
+  announcements: 'A short message shown above every page.',
+  navigation:
+    'Your own links in the menu or footer. When there are none, the standard menu is used.',
+  redirects: 'Send visitors from an old address to a new one.',
+  leads: 'People who asked for an assessment.',
+  applications: 'People who applied for a job.',
+};
+const PER_PAGE = 25;
 export function DataTable({
   module,
   records,
@@ -28,13 +48,13 @@ export function DataTable({
   writable: boolean;
 }) {
   const config = modules[module];
+  const business = ['leads', 'applications'].includes(module);
   const [query, setQuery] = useState('');
   const [status, setStatus] = useState('all');
   const [sort, setSort] = useState(false);
   const [page, setPage] = useState(0);
   const [board, setBoard] = useState(false);
   const [ordering, setOrdering] = useState(false);
-  const [column, setColumn] = useState(true);
   const [detailFilter, setDetailFilter] = useState('');
   const [unread, setUnread] = useState(false);
   const [week, setWeek] = useState(false);
@@ -58,11 +78,12 @@ export function DataTable({
         .sort((a, b) =>
           sort
             ? a.title.localeCompare(b.title)
-            : Date.parse(b.created_at) - Date.parse(a.created_at)
+            : business
+              ? Date.parse(b.created_at) - Date.parse(a.created_at)
+              : Date.parse(b.updated_at) - Date.parse(a.updated_at)
         ),
-    [records, query, status, sort, detailFilter, unread, week, module]
+    [records, query, status, sort, detailFilter, unread, week, module, business]
   );
-  const business = ['leads', 'applications'].includes(module);
   const update = (setter: (v: any) => void, value: any) => {
     setter(value);
     setPage(0);
@@ -71,12 +92,11 @@ export function DataTable({
     <>
       <div className="admin-page-heading">
         <div>
-          <span className="eyebrow">{business ? 'RELATIONSHIPS' : 'YOUR WORKSPACE'}</span>
           <h1>
             {config.label}
             <span className="heading-count">{records.length}</span>
           </h1>
-          <p>{config.description}</p>
+          <p>{GUIDE[module] || config.description}</p>
         </div>
         <div className="button-row">
           {writable &&
@@ -84,7 +104,7 @@ export function DataTable({
             records.length > 1 && (
               <button className="button secondary compact" onClick={() => setOrdering(!ordering)}>
                 <ArrowDownUp size={15} />
-                Reorder
+                Change order
               </button>
             )}
           {business && writable && (
@@ -96,7 +116,7 @@ export function DataTable({
           {writable && !business && !config.readOnly && (
             <Link className="button compact" href={`/admin/${module}/new`}>
               <Plus size={16} />
-              {module === 'jobs' ? 'Post a job' : `Add ${config.singular.toLowerCase()}`}
+              {module === 'jobs' ? 'Post a job' : `Add ${noun(config.singular)}`}
             </Link>
           )}
         </div>
@@ -110,19 +130,21 @@ export function DataTable({
             className={status === 'all' ? 'selected' : ''}
             onClick={() => update(setStatus, 'all')}
           >
-            All {config.label.toLowerCase()}
+            All
             <span>{records.length}</span>
           </button>
-          {config.statuses.slice(0, 6).map((s) => (
-            <button
-              className={status === s ? 'selected' : ''}
-              key={s}
-              onClick={() => update(setStatus, s)}
-            >
-              {s}
-              <span>{records.filter((r) => r.status === s).length}</span>
-            </button>
-          ))}
+          {config.statuses
+            .filter((s) => s === status || records.some((r) => r.status === s))
+            .map((s) => (
+              <button
+                className={status === s ? 'selected' : ''}
+                key={s}
+                onClick={() => update(setStatus, s)}
+              >
+                {s}
+                <span>{records.filter((r) => r.status === s).length}</span>
+              </button>
+            ))}
         </div>
         <div className="table-toolbar">
           <label className="table-search">
@@ -130,7 +152,7 @@ export function DataTable({
             <input
               ref={search}
               aria-label={`Search ${config.label}`}
-              placeholder={`Search ${config.label.toLowerCase()}…`}
+              placeholder="Search…"
               value={query}
               onChange={(e) => update(setQuery, e.target.value)}
             />
@@ -169,20 +191,10 @@ export function DataTable({
                 </button>
               </>
             )}
-            <button
-              aria-label="Toggle details column"
-              aria-pressed={column}
-              onClick={() => setColumn(!column)}
-            >
-              <SlidersHorizontal size={15} />
-              <span>Display</span>
-            </button>
             {business && (
-              <button
-                aria-label={board ? 'Switch to table' : 'Switch to pipeline'}
-                onClick={() => setBoard(!board)}
-              >
+              <button onClick={() => setBoard(!board)}>
                 {board ? <LayoutList size={16} /> : <Columns3 size={16} />}
+                {board ? 'List' : 'Board'}
               </button>
             )}
           </div>
@@ -214,39 +226,33 @@ export function DataTable({
           ) : (
             <>
               <div className="data-table">
-                <div className={`data-table-head ${!column ? 'hide-detail' : ''}`}>
+                <div className="data-table-head">
                   <button onClick={() => setSort(!sort)}>
                     {' '}
                     {module === 'jobs'
-                      ? 'ROLE'
+                      ? 'Job'
                       : module === 'leads'
-                        ? 'COMPANY / CONTACT'
+                        ? 'Company or contact'
                         : module === 'applications'
-                          ? 'CANDIDATE'
-                          : 'TITLE'}
+                          ? 'Candidate'
+                          : 'Title'}
                     <ArrowDownUp size={12} />
                   </button>
-                  {column && (
-                    <span>
-                      {module === 'jobs'
-                        ? 'LOCATION / TYPE'
-                        : module === 'applications'
-                          ? 'APPLIED FOR'
-                          : module === 'leads'
-                            ? 'REQUESTED SERVICES'
-                            : 'DETAILS'}
-                    </span>
-                  )}
-                  <span>STATUS</span>
-                  <span>UPDATED</span>
+                  <span>
+                    {module === 'jobs'
+                      ? 'Location and type'
+                      : module === 'applications'
+                        ? 'Applied for'
+                        : module === 'leads'
+                          ? 'Asked for'
+                          : 'Details'}
+                  </span>
+                  <span>Status</span>
+                  <span>Last changed</span>
                   <span />
                 </div>
-                {filtered.slice(page * 10, page * 10 + 10).map((r) => (
-                  <Link
-                    className={`data-table-row ${!column ? 'hide-detail' : ''}`}
-                    href={`/admin/${module}/${r.id}`}
-                    key={r.id}
-                  >
+                {filtered.slice(page * PER_PAGE, (page + 1) * PER_PAGE).map((r) => (
+                  <Link className="data-table-row" href={`/admin/${module}/${r.id}`} key={r.id}>
                     <div className="record-name">
                       <span className={`record-icon ${module}`}>
                         {module === 'applications' ? (
@@ -265,27 +271,25 @@ export function DataTable({
                       </div>
                       {r.data.unread && <i className="unread-dot" />}
                     </div>
-                    {column && (
-                      <div className="row-detail">
-                        {module === 'jobs' ? (
-                          <>
-                            {r.data.location || 'Not specified'}
-                            <small>{r.data.employment || '—'}</small>
-                          </>
-                        ) : module === 'applications' ? (
-                          r.data.job_title || 'General'
-                        ) : module === 'leads' ? (
-                          r.data.services || '—'
-                        ) : (
-                          r.data.summary ||
-                          r.data.description ||
-                          r.data.category ||
-                          r.data.destination ||
-                          r.data.message ||
-                          '—'
-                        )}
-                      </div>
-                    )}
+                    <div className="row-detail">
+                      {module === 'jobs' ? (
+                        <>
+                          {r.data.location || 'Not specified'}
+                          <small>{r.data.employment || '—'}</small>
+                        </>
+                      ) : module === 'applications' ? (
+                        r.data.job_title || 'General'
+                      ) : module === 'leads' ? (
+                        r.data.services || '—'
+                      ) : (
+                        r.data.summary ||
+                        r.data.description ||
+                        r.data.category ||
+                        r.data.destination ||
+                        r.data.message ||
+                        '—'
+                      )}
+                    </div>
                     <Status value={r.status} />
                     <span className="row-date">
                       {new Date(r.updated_at).toLocaleDateString('en-GB', {
@@ -300,8 +304,8 @@ export function DataTable({
               </div>
               <div className="table-pagination">
                 <span>
-                  Showing {page * 10 + 1}–{Math.min((page + 1) * 10, filtered.length)} of{' '}
-                  {filtered.length}
+                  Showing {page * PER_PAGE + 1}–{Math.min((page + 1) * PER_PAGE, filtered.length)}{' '}
+                  of {filtered.length}
                 </span>
                 <div>
                   <button
@@ -313,7 +317,7 @@ export function DataTable({
                   </button>
                   <span>Page {page + 1}</span>
                   <button
-                    disabled={(page + 1) * 10 >= filtered.length}
+                    disabled={(page + 1) * PER_PAGE >= filtered.length}
                     onClick={() => setPage(page + 1)}
                     aria-label="Next page"
                   >
@@ -347,7 +351,7 @@ export function DataTable({
             {writable && !business && !config.readOnly && (
               <Link className="button secondary compact" href={`/admin/${module}/new`}>
                 <Plus size={15} />
-                Create {config.singular.toLowerCase()}
+                Create {noun(config.singular)}
               </Link>
             )}
           </div>

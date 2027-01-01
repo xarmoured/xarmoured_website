@@ -6,6 +6,7 @@ import type { ReactNode } from 'react';
 import { Markdown } from '@/components/markdown';
 import { SubmissionForm } from '@/components/submission-form';
 import { audiences, collaborators } from '@/components/company-pages';
+import { disclosureText } from '@/lib/disclosure-text';
 import type { RecordData } from '@/lib/modules';
 import { CtaBand } from './cta-band';
 import { FilterBar } from './filter-bar';
@@ -191,6 +192,7 @@ export function SecurityV2({
   previewNotice?: boolean;
   breadcrumbs: ReactNode;
 }) {
+  const fixedText = disclosureText(Boolean(policy?.data.content));
   return (
     <div className="v2-page">
       <PageTop
@@ -227,16 +229,9 @@ export function SecurityV2({
             </p>
           )}
           <h2>Respect the boundary.</h2>
-          <p>
-            This page does not authorize testing. Avoid accessing other people’s data, service
-            disruption, social engineering or testing third-party systems. Do not include secrets in
-            an initial message.
-          </p>
+          <p>{fixedText.boundary}</p>
           {policy?.data.content && <Markdown>{policy.data.content}</Markdown>}
-          <p>
-            Xarmoured does not currently operate a paid bug bounty program. This page does not offer
-            rewards, guaranteed response or remediation deadlines, or authorization to test systems.
-          </p>
+          <p>{fixedText.closing}</p>
         </div>
       </PageTop>
     </div>

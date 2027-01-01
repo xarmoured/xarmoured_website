@@ -1,5 +1,5 @@
 // v2 Protocol page (docs/v2/03-pages.md, Protocol). Protocol is available (checked against its
-// repository, v1.167), so the first screen leads with the "Available now" tag; every claim carries a
+// repository, v2.1.45), so the first screen leads with the "Available now" tag; every claim carries a
 // maturity label from src/lib/capabilities.ts, and every screenshot is the real product on labelled demo data.
 // "Get access to Protocol" is a link, not a button: "Request an assessment" is the only name for
 // the primary action.
@@ -7,11 +7,13 @@ import { Markdown } from '@/components/markdown';
 import {
   designGoals,
   evidenceLifecycle,
+  exerciseFlow,
   protocolBuilt,
   protocolComponents,
   validationLoop,
   validationQuestions,
 } from '@/lib/capabilities';
+import { youtubeId } from '@/lib/youtube';
 import type { ReactNode } from 'react';
 import { CtaBand } from './cta-band';
 import { overviewShot, SHOT_CAPTION } from './protocol-shots';
@@ -20,6 +22,7 @@ import { SectionHead } from './section-head';
 import { Shot } from './shot';
 import { Tag } from './tag';
 import { TextLink } from './text-link';
+import { Video } from './video';
 
 const RELATION: [string, string][] = [
   ['Services provide practice.', 'Real assessments show where security work actually breaks down.'],
@@ -35,8 +38,8 @@ const RELATION: [string, string][] = [
 ];
 
 const NOT_PROTOCOL = [
-  'Not a SIEM or an EDR. It records and validates detections; it works with those tools, never replacing them.',
-  'Not a vulnerability scanner. People test; Protocol keeps the record.',
+  'Not a SIEM or an EDR. It records and validates detections; it reads alerts from those tools and never replaces them.',
+  'Not a vulnerability scanner. People test and people carry out the attack steps; Protocol keeps the record.',
   'Not an AI that decides. AI only drafts from a finding’s own records, cites its sources, and a person approves.',
   'Not a managed service or a monitoring operation.',
 ];
@@ -66,14 +69,18 @@ function Section({
 
 export function ProtocolV2({
   extra,
+  videoUrl,
   salesEmail,
   breadcrumbs,
 }: {
   /** Optional CMS Markdown from the `protocol` page record. */
   extra?: string;
+  /** Optional YouTube link from the same record. Anything else shows no video. */
+  videoUrl?: string;
   salesEmail?: string;
   breadcrumbs: ReactNode;
 }) {
+  const video = youtubeId(videoUrl);
   return (
     <div className="v2-page v2-protocol-page">
       <section className="v2-block v2-page-top" aria-labelledby="protocol-title">
@@ -104,6 +111,16 @@ export function ProtocolV2({
           <Shot image={overviewShot} caption={SHOT_CAPTION} className="v2-shot-spaced" eager />
         </div>
       </section>
+
+      {video && (
+        <Section
+          id="video-title"
+          title="Watch Protocol."
+          lead="The platform in use. The video plays from YouTube."
+        >
+          <Video id={video} title="Protocol by Xarmoured" />
+        </Section>
+      )}
 
       <Section
         id="tour-title"
@@ -149,6 +166,21 @@ export function ProtocolV2({
             </div>
           ))}
         </div>
+      </Section>
+
+      <Section
+        id="exercise-title"
+        title="Rehearse a real attacker, with your defenders."
+        lead="An exercise turns “would we catch this?” into a recorded answer. Your team carries out the steps, and gaps become a draft detection rule or a finding."
+      >
+        <dl className="v2-pairs">
+          {exerciseFlow.map(([t, p]) => (
+            <div key={t}>
+              <dt>{t}</dt>
+              <dd>{p}</dd>
+            </div>
+          ))}
+        </dl>
       </Section>
 
       <Section

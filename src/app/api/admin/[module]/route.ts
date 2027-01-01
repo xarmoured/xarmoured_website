@@ -1,8 +1,17 @@
-import { NextResponse } from 'next/server';
+import { after, NextResponse } from 'next/server';
 import { revalidatePath } from 'next/cache';
 import { revalidatePublic } from '@/lib/public-data';
+import { changedPaths, notifyIndexNow } from '@/lib/indexnow';
 import { modules, recordSchema, can } from '@/lib/modules';
-import { currentUser, isDemo, demoChange, listRecords, supabase } from '@/lib/server';
+import { siteOrigin } from '@/lib/seo';
+import {
+  currentUser,
+  isDemo,
+  demoChange,
+  listRecords,
+  publicVisible,
+  supabase,
+} from '@/lib/server';
 export async function POST(req: Request, { params }: { params: Promise<{ module: string }> }) {
   const { module } = await params;
   const user = await currentUser();
@@ -51,7 +60,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ module:
       );
     const record = parsed.data;
     if (module === 'pages' && existing?.slug === 'home' && record.slug !== 'home')
-      throw new Error('The homepage slug is fixed. Edit its content instead.');
+      throw new Error('The homepage address is fixed. Edit its content instead.');
     if (module === 'media' && existing) {
       for (const key of ['bucket', 'path', 'mime', 'size']) record.data[key] = existing.data[key];
       if (record.data.bucket === 'private-internal' && record.status === 'published')
@@ -76,7 +85,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ module:
     }
     const all = await listRecords(module);
     if (all.some((r) => r.slug === record.slug && r.id !== body.id))
-      throw new Error('That slug is already in use.');
+      throw new Error('That page address is already in use. Choose another one.');
     if (module === 'redirects') {
       const redirects = all.filter((r) => r.id !== body.id && r.status === 'published');
       let next = record.data.to;
@@ -183,6 +192,13 @@ export async function POST(req: Request, { params }: { params: Promise<{ module:
       }
     }
     const saved = (await listRecords(module)).find((r) => r.id === id);
+    // Search engines hear only about versions visitors could see, before or after this save.
+    const paths = changedPaths(
+      module,
+      existing && publicVisible(module, existing) ? existing : undefined,
+      saved && publicVisible(module, saved) ? saved : undefined
+    );
+    if (paths.length) after(async () => notifyIndexNow(await siteOrigin(), paths));
     // A slug change can also create a redirect record.
     revalidatePublic(module, 'redirects');
     revalidatePath('/', 'layout');

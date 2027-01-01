@@ -13,6 +13,7 @@ import {
   ThemeControl,
 } from './public-shell-islands';
 import type { RecordData } from '@/lib/modules';
+import { CookieSettings } from './cookie-consent';
 import { SocialLinks } from './social-links';
 import { products } from '@/lib/products';
 export function PublicHeader({
@@ -236,10 +237,17 @@ export function PublicFooter({
       <div className="footer-bottom">
         <span>
           © {new Date().getFullYear()} {settings.legal_name || settings.company || 'Xarmoured'}
-          {settings.country ? ` · ${settings.country}` : ''}
+          {settings.address
+            ? ` · ${settings.address}`
+            : settings.country
+              ? ` · ${settings.country}`
+              : ''}
         </span>
         <Link href="/privacy">Privacy</Link>
+        <Link href="/cookies">Cookies</Link>
         <Link href="/terms">Terms</Link>
+        <Link href="/refunds">Refunds</Link>
+        <CookieSettings />
         <span className="xa-footer-signal">
           <i /> Evidence over assumptions.
         </span>

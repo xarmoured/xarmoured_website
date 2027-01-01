@@ -10,6 +10,11 @@ export const gaId = validId(process.env.NEXT_PUBLIC_GA_ID, /^G-[A-Z0-9]+$/);
 /** Clarity project ID, the short code at the end of the tag URL. */
 export const clarityId = validId(process.env.NEXT_PUBLIC_CLARITY_ID, /^[a-z0-9]+$/);
 
+/** Names of the switched-on tools, for the cookie banner and the policies. */
+export const analyticsTools = [gaId && 'Google Analytics', clarityId && 'Microsoft Clarity'].filter(
+  Boolean
+) as string[];
+
 /** Extra CSP sources for a path. The workspace never loads third-party analytics. */
 export function analyticsCsp(pathname: string, ids = { gaId, clarityId }) {
   const script: string[] = [];

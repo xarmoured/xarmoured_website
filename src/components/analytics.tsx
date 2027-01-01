@@ -1,5 +1,6 @@
 'use client';
 import dynamic from 'next/dynamic';
+import { isAiSource, isTrafficSource, TRAFFIC_SOURCES } from '@/lib/traffic-source';
 const ActivityChart = dynamic(() => import('./activity-chart'), {
   ssr: false,
   loading: () => <p role="status">Loading activity chart…</p>,
@@ -41,6 +42,12 @@ export function Analytics({
   )
     .sort((a, b) => b[1] - a[1])
     .slice(0, 5);
+  const visits = events.filter((e) => isTrafficSource(e.source));
+  const aiVisits = visits.filter((e) => isAiSource(e.source)).length;
+  const sources = Object.entries(TRAFFIC_SOURCES)
+    .map(([key, label]) => [label, visits.filter((e) => e.source === key).length] as const)
+    .filter(([, n]) => n > 0)
+    .sort((a, b) => b[1] - a[1]);
   return (
     <>
       <div className="admin-page-heading">
@@ -122,6 +129,27 @@ export function Analytics({
               <p>No tracked activity yet. Events appear as visitors use your public site.</p>
             )}
           </div>
+        </section>
+        <section className="dashboard-panel">
+          <div className="panel-heading">
+            <h2>Where visits come from</h2>
+          </div>
+          <div className="analytics-rows">
+            {sources.length ? (
+              sources.map(([label, n]) => (
+                <div key={label}>
+                  <span>{label}</span>
+                  <strong>{n}</strong>
+                </div>
+              ))
+            ) : (
+              <p>No visits with a recorded source yet.</p>
+            )}
+          </div>
+          <p className="analytics-note">
+            {aiVisits} from AI assistants. Google AI Overviews count as search, and assistants that
+            hide the referrer count as direct. Only the category is stored, never the address.
+          </p>
         </section>
         <section className="dashboard-panel">
           <div className="panel-heading">

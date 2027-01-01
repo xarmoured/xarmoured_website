@@ -27,6 +27,8 @@ beforeAll(async () => {
     '005_role_scope.sql',
     '006_ordering.sql',
     '007_content_architecture.sql',
+    '008_social_links.sql',
+    '009_privacy.sql',
   ]) {
     const sql = await readFile(new URL('../supabase/migrations/' + file, import.meta.url), 'utf8');
     await db.exec(sql.replace('create extension if not exists pgcrypto;', ''));
@@ -39,6 +41,88 @@ afterAll(async () => {
   await db.close();
 });
 describe.sequential('Actual PostgreSQL security and workflows', () => {
+  it('keeps consent evidence, erases on request and erases expired submissions', async () => {
+    const [oldLead, won, fresh, cv] = [1, 2, 3, 4].map(
+      (n) => `50000000-0000-4000-8000-00000000000${n}`
+    );
+    await db.exec('reset role;begin');
+    try {
+      const add = (id: string, module: string, status: string, age: string, data: object) =>
+        db.query(
+          `insert into records(id,module,title,slug,status,data,created_at) values($1,$2,'Person',$3,$4,$5,now()-$6::interval)`,
+          [id, module, id, status, JSON.stringify(data), age]
+        );
+      const consent = { consent_at: 'then', consent_text: 'I agree', consent_version: '1' };
+      await add(oldLead, 'leads', 'lost', '13 months', { email: 'a@example.com' });
+      await add(won, 'leads', 'won', '13 months', { email: 'b@example.com' });
+      await add(fresh, 'leads', 'new', '1 month', { email: 'c@example.com', ...consent });
+      await add(cv, 'applications', 'rejected', '13 months', { resume_path: 'x/cv.pdf' });
+      await db.query(
+        `insert into communication_logs(entity_id,recipient,subject,status) values($1,'a@example.com','s','sent')`,
+        [oldLead]
+      );
+      await db.query(
+        `insert into records(module,title,slug,status,data) values('notifications','New','n-old','unread',$1)`,
+        [JSON.stringify({ message: 'Person', destination: `/admin/leads/${oldLead}` })]
+      );
+      await db.query(
+        `update records set data='{"email":"c@example.com","consent_text":"changed"}' where id=$1`,
+        [fresh]
+      );
+      const kept = await db.query<{ data: object }>('select data from records where id=$1', [
+        fresh,
+      ]);
+      expect(kept.rows[0].data).toMatchObject(consent);
+
+      const files = await db.query<{ f: string }>('select purge_expired_submissions(12) f');
+      expect(files.rows.map((r) => r.f)).toEqual(['x/cv.pdf']);
+      const left = await db.query<{ id: string }>('select id from records where id=any($1)', [
+        [oldLead, won, fresh, cv],
+      ]);
+      expect(left.rows.map((r) => r.id).sort()).toEqual([won, fresh]);
+      expect((await db.query('select 1 from communication_logs')).rows).toHaveLength(0);
+      expect((await db.query(`select 1 from records where slug='n-old'`)).rows).toHaveLength(0);
+
+      await db.exec(`savepoint denied`);
+      await role('authenticated', recruiter);
+      await expect(db.query('select erase_submission($1)', [fresh])).rejects.toThrow('Forbidden');
+      await db.exec('rollback to denied');
+      await role('authenticated', owner);
+      await db.query('select erase_submission($1)', [fresh]);
+      await db.exec('reset role');
+      expect((await db.query('select 1 from records where id=$1', [fresh])).rows).toHaveLength(0);
+      await role('anon');
+      await expect(db.query('select purge_expired_submissions(12)')).rejects.toThrow(
+        'permission denied'
+      );
+    } finally {
+      await db.exec('rollback;reset role');
+    }
+  });
+  it('exposes every footer social link publicly and rejects unsafe ones', async () => {
+    const links = Object.fromEntries(
+      ['linkedin', 'facebook', 'instagram', 'twitter', 'youtube', 'github'].map((k) => [
+        k,
+        `https://example.com/${k}`,
+      ])
+    );
+    const insert = (data: object) =>
+      db.query(
+        `insert into records(module,title,slug,status,data) values('settings','Social test','social-test','published',$1)`,
+        [JSON.stringify(data)]
+      );
+    await db.exec('reset role;begin');
+    try {
+      await insert(links);
+      await db.exec('set local role anon');
+      const { rows } = await db.query<{ s: object }>(`select public_site_settings() s`);
+      expect(rows[0].s).toMatchObject(links);
+    } finally {
+      await db.exec('rollback');
+    }
+    for (const key of ['facebook', 'instagram'])
+      await expect(insert({ [key]: 'javascript:alert(1)' })).rejects.toThrow('Unsafe URL');
+  });
   it('protects new module publication and mirrors editorial permissions in SQL', async () => {
     await role('authenticated', editor);
     const resource = '60000000-0000-4000-8000-000000000001';

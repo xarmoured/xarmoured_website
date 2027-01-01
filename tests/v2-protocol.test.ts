@@ -5,7 +5,7 @@ import { ProtocolV2 } from '../src/components/v2/protocol';
 import { evidenceLifecycle, maturityTagLabel, protocolComponents } from '../src/lib/capabilities';
 
 describe('Protocol claims', () => {
-  it('labels every lifecycle step and component as available (repo v1.167 checked)', () => {
+  it('labels every lifecycle step and component as available (repo v2.1.45 checked)', () => {
     for (const s of evidenceLifecycle) expect(s.maturity).toBe('available');
     for (const c of protocolComponents) expect(c.maturity).toBe('available');
   });
@@ -25,6 +25,19 @@ describe('ProtocolV2', () => {
   it('never labels any part of Protocol as in development or planned', () => {
     expect(main).not.toContain(maturityTagLabel.development);
     expect(main).not.toContain(maturityTagLabel.planned);
+  });
+
+  it('does not advertise what Protocol itself marks unverified or switched off', () => {
+    expect(main).not.toMatch(/simulator|Sentinel|Defender|Splunk|Security Onion|Slack/);
+  });
+
+  it('shows a video only for a YouTube link', () => {
+    const page = (videoUrl?: string) =>
+      renderToStaticMarkup(h(ProtocolV2, { breadcrumbs: null, videoUrl }));
+    expect(page('https://youtu.be/dQw4w9WgXcQ')).toContain('Play video');
+    expect(page('https://youtu.be/dQw4w9WgXcQ')).not.toContain('<iframe');
+    for (const none of [undefined, '', 'https://example.com/watch?v=dQw4w9WgXcQ'])
+      expect(page(none)).not.toContain('v2-video');
   });
 
   it('offers a conversation, never a primary button, for Protocol', () => {

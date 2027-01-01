@@ -1,8 +1,26 @@
 import { test, expect, type Page } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
+import { setTheme, v2 } from './design';
 test('boundary states, lifecycle and report anatomy are operable', async ({ page }) => {
   await page.goto('/');
   await expect(page.getByRole('heading', { level: 1 })).toContainText('Engineering security');
+  if (v2) {
+    // The stepper is disabled until its script is ready; a manual choice then cancels autoplay.
+    const stages = page.getByRole('list', { name: 'Attack path stages' });
+    await stages.getByRole('button', { name: 'Verify', exact: true }).click();
+    await expect(page.getByText('The same path is tested again after the fix.')).toBeVisible();
+    await stages.getByRole('button', { name: 'Trace', exact: true }).click();
+    await expect(
+      page.getByText('Follow the path through identity, application and API')
+    ).toBeVisible();
+    // All seven engagement steps and the report contents are visible without interaction.
+    await expect(page.getByRole('heading', { name: 'Retest', exact: true })).toBeVisible();
+    await page.goto('/sample-report');
+    await expect(
+      page.getByRole('heading', { name: 'Evidence & reproduction', exact: true })
+    ).toBeVisible();
+    return;
+  }
   // The hero sequence has five stages and stops autoplay when a stage is chosen manually.
   await page.getByRole('button', { name: '05 Verify', exact: true }).click();
   await expect(page.getByText('The original path no longer holds.', { exact: true })).toBeVisible();
@@ -21,11 +39,11 @@ test('boundary states, lifecycle and report anatomy are operable', async ({ page
 });
 test('theme persists and mobile modal contains keyboard focus', async ({ page }) => {
   await page.goto('/');
-  await page.getByRole('combobox', { name: 'Color theme' }).selectOption('light');
+  await setTheme(page, 'light');
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
   await page.reload();
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
-  await page.getByRole('combobox', { name: 'Color theme' }).selectOption('dark');
+  await setTheme(page, 'dark');
   await page.setViewportSize({ width: 390, height: 844 });
   await page.getByRole('button', { name: 'Open navigation', exact: true }).click();
   await expect(page.getByRole('dialog', { name: 'Mobile navigation' })).toBeVisible();
@@ -53,13 +71,17 @@ test('journal filters and empty resources remain useful', async ({ page }) => {
   await page.getByRole('searchbox').fill('no-matching-publication');
   await expect(page.getByRole('status')).toContainText('0 entries');
   await page.goto('/resources');
-  await expect(page.getByRole('heading', { name: 'Useful work. Shared openly.' })).toBeVisible();
+  await expect(
+    page.getByRole('heading', { name: v2 ? 'Resources' : 'Useful work. Shared openly.', level: 1 })
+  ).toBeVisible();
   await page.goto('/services/web-application');
   await expect(
-    page.getByRole('heading', { name: 'Common attack paths', exact: true })
+    page.getByRole('heading', { name: v2 ? 'How it runs' : 'Common attack paths', exact: true })
   ).toBeVisible();
   await page.goto('/services/web-application/unmapped');
-  await expect(page.getByRole('heading', { name: 'This page isn’t here.' })).toBeVisible();
+  await expect(
+    page.getByRole('heading', { name: v2 ? 'This page doesn’t exist.' : 'This page isn’t here.' })
+  ).toBeVisible();
 });
 /**
  * Waits for running CSS transitions (theme fades, stage changes) to finish, so axe measures the
@@ -77,7 +99,7 @@ async function settled(page: Page) {
 }
 test('public pages have no serious accessibility violations in both themes', async ({ page }) => {
   test.setTimeout(600000);
-  for (const theme of ['dark', 'light'])
+  for (const theme of ['dark', 'light'] as const)
     for (const route of [
       '/',
       '/services',
@@ -91,7 +113,7 @@ test('public pages have no serious accessibility violations in both themes', asy
       '/sample-report',
     ]) {
       await page.goto(route);
-      await page.getByRole('combobox', { name: 'Color theme' }).selectOption(theme);
+      await setTheme(page, theme);
       await settled(page);
       const results = await new AxeBuilder({ page })
         .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
@@ -121,6 +143,6 @@ test('responsive public layouts and reduced motion', async ({ page }) => {
   await page.goto('/');
   await page.screenshot({ path: 'test-results/xarmoured-home-dark-mobile.png', fullPage: true });
   await page.setViewportSize({ width: 1440, height: 1000 });
-  await page.getByRole('combobox', { name: 'Color theme' }).selectOption('light');
+  await setTheme(page, 'light');
   await page.screenshot({ path: 'test-results/xarmoured-home-light-desktop.png', fullPage: true });
 });

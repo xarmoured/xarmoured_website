@@ -52,6 +52,11 @@ Before archiving, check that the `/resources` and `/industries` copies contain e
 | S13 | First-party analytics doesn't record referrers, so AI-assistant traffic can't be seen | Store a referrer bucket with `page_view` (search / ai-assistant / social / direct / other). Matching on hostnames such as `chatgpt.com`, `perplexity.ai`, `claude.ai`, `copilot.microsoft.com`, `gemini.google.com` is enough. Needs an allowlist migration |
 | S14 | The header button says "Talk to an Engineer", but the v2 primary action is "Request an assessment" | Already covered by 06. Listed here because consistent anchor text also helps internal linking |
 
+> **Done in code, 23 Dec 2026.**
+> - *S12.* The public `loading.tsx` is gone, so `<main>` holds the real content in document order. `htmlLimitedBots` in `next.config.ts` keeps the title and description in `<head>` for every client, because the Next.js default list leaves out most AI crawlers.
+> - *S13.* The first view of a visit stores a category (`src/lib/traffic-source.ts`) in the existing `analytics_events.source` column, so no migration was needed. The referring URL is never sent or stored. Admin → Analytics shows the totals.
+> - *IndexNow.* Publishing, editing, renaming or archiving a public record notifies IndexNow after the save (`src/lib/indexnow.ts`), on the production deployment only. Drafts and private records are never announced.
+
 ### Already right; keep it
 
 - `robots.ts` allows search and AI crawlers and blocks `/admin`, `/api`, `/auth` and previews.
@@ -172,7 +177,7 @@ Search engines and assistants rank a new company by what other trusted sites say
 4. **Security community:** submit genuine write-ups to newsletters and aggregators (for example tl;dr sec, or relevant subreddits where self-posts are allowed), and talk at local OWASP chapter meetings. Only where the content fits the venue.
 5. **Directory profiles with real information:** Clutch, GoodFirms, G2 (services) and Crunchbase. Reviews only from real clients who agree to them.
 6. **Google Business Profile** only if there is a real address or a defined service area that complies with Google's guidelines. Otherwise skip it.
-7. **Open-source tooling** on `github.com/xarmoured`, with READMEs that link back, if the team builds tools.
+7. **Open-source tooling** on `github.com/xarmoured-Tech`, with READMEs that link back, if the team builds tools.
 
 ## Homepage
 

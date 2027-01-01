@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import { revalidatePath } from 'next/cache';
 import { revalidatePublic } from '@/lib/public-data';
-import { currentUser, getRecord, supabase, isDemo, demoChange } from '@/lib/server';
+import { currentUser, getRecord, supabase, isDemo, demoChange, privileged } from '@/lib/server';
 import { can } from '@/lib/modules';
 export async function POST(req: Request) {
   const user = await currentUser();
@@ -10,7 +10,7 @@ export async function POST(req: Request) {
   try {
     const { module, id, action } = await req.json();
     if (
-      !['duplicate', 'read', 'delete_asset'].includes(action) ||
+      !['duplicate', 'read', 'delete_asset', 'erase'].includes(action) ||
       !can(user.role, `${module}:update`)
     )
       throw new Error('Action not permitted.');
@@ -69,6 +69,28 @@ export async function POST(req: Request) {
           p_expected_updated_at: r.updated_at,
         });
         if (error) throw new Error('Unable to mark read.');
+      }
+    } else if (action === 'erase') {
+      if (!['leads', 'applications'].includes(module))
+        throw new Error('Only leads and applications can be erased.');
+      if (isDemo)
+        await demoChange((db) => {
+          db[module] = db[module].filter((x) => x.id !== id);
+          db.notifications = (db.notifications ?? []).filter(
+            (x) => !String(x.data.destination || '').endsWith(`/${id}`)
+          );
+        });
+      else {
+        // The resume goes first: if that fails, the record stays and the erasure can be repeated.
+        if (r.data.resume_path) {
+          const { error } = await privileged()
+            .storage.from('private-applications')
+            .remove([r.data.resume_path]);
+          if (error) throw new Error('Unable to delete the resume. Nothing was erased.');
+        }
+        const db = await supabase();
+        const { error } = await db.rpc('erase_submission', { p_id: id });
+        if (error) throw new Error('Unable to erase this record. Please try again.');
       }
     } else {
       if (module !== 'media') throw new Error('Only media can be deleted here.');

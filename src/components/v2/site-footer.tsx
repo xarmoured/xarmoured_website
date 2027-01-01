@@ -5,6 +5,7 @@ import Link from 'next/link';
 import type { RecordData } from '@/lib/modules';
 import { BrandMark } from './brand-mark';
 import { ThemeSwitch } from './theme-switch';
+import { CookieSettings } from '@/components/cookie-consent';
 import { SocialLinks } from '@/components/social-links';
 
 type Fields = Record<string, any>;
@@ -97,6 +98,13 @@ export function SiteFooter({
                 <a href={`mailto:${settings.sales_email}`}>{settings.sales_email}</a>
               </li>
             )}
+            {settings.phone && (
+              <li>
+                <a href={`tel:${String(settings.phone).replace(/[^+\d]/g, '')}`}>
+                  {settings.phone}
+                </a>
+              </li>
+            )}
             <li>
               <Link href="/security">Responsible disclosure</Link>
             </li>
@@ -108,14 +116,31 @@ export function SiteFooter({
         <div className="v2-footer-bottom">
           <p>
             © {new Date().getFullYear()} {settings.legal_name || settings.company || 'Xarmoured'}
-            {settings.country ? `. Based in ${settings.country}.` : '.'}
+            {settings.registration ? `, ${settings.registration}` : ''}
+            {settings.address
+              ? `. ${settings.address}`
+              : settings.country
+                ? `. Based in ${settings.country}.`
+                : '.'}
           </p>
           <ul>
             <li>
               <Link href="/privacy">Privacy</Link>
             </li>
             <li>
+              <Link href="/cookies">Cookies</Link>
+            </li>
+            <li>
               <Link href="/terms">Terms</Link>
+            </li>
+            <li>
+              <Link href="/refunds">Refunds</Link>
+            </li>
+            <li>
+              <Link href="/privacy#your-rights">Your data</Link>
+            </li>
+            <li>
+              <CookieSettings />
             </li>
           </ul>
           <ThemeSwitch />

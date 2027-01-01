@@ -47,7 +47,9 @@ try {
   const signup = await fetch(base + '/admin/register', { redirect: 'manual' });
   assert([303, 307, 404].includes(signup.status));
   const home = await (await fetch(base)).text();
-  assert(home.includes('Security that survives'));
+  // Follows the design the build was made with (NEXT_PUBLIC_DESIGN_V2 is inlined at build time).
+  const v2 = home.includes('data-design="v2"');
+  assert(/<h1[^>]*>\s*[^<\s]/.test(home), 'Homepage heading is in the server-rendered HTML');
   assert(!home.includes('Web Application VAPT'));
   const csp = (await fetch(base)).headers.get('content-security-policy');
   assert(csp.includes("'nonce-"));
@@ -76,24 +78,44 @@ try {
       const context = await browser.newContext({ viewport: { width: 1440, height: 1000 } });
       const page = await context.newPage();
       const errors = [];
+      const cmsOnlyPages = ['/pricing', '/how-we-work', '/deliverables'];
       page.on('pageerror', (e) => errors.push(e.message));
       page.on('console', (m) => {
-        if (m.type() === 'error') errors.push(m.text());
+        if (m.type() !== 'error') return;
+        const url = m.location().url;
+        const path = url.startsWith(base) ? new URL(url).pathname : '';
+        // These pages live only in the CMS, which is empty here, so prefetching their links is a 404.
+        if (m.text().includes('404') && cmsOnlyPages.includes(path)) return;
+        errors.push(`${m.text()} ${url}`);
       });
+      const setTheme = async (theme) => {
+        if (v2)
+          await page
+            .getByRole('radio', { name: theme === 'dark' ? 'Dark' : 'Light', exact: true })
+            .check();
+        else await page.getByRole('combobox', { name: 'Color theme' }).selectOption(theme);
+        await page.waitForFunction((t) => document.documentElement.dataset.theme === t, theme);
+      };
       await page.goto(base + '/contact');
       await page.waitForURL(base + '/assessment');
       await page.goto(base);
-      await page.getByRole('combobox', { name: 'Color theme' }).selectOption('dark');
-      await page.getByRole('button', { name: '04 Verified', exact: true }).click();
+      await setTheme('dark');
+      await page.getByRole('button', { name: v2 ? 'Verify' : '05 Verify', exact: true }).click();
       assert(
-        await page.getByText('The original path no longer holds.', { exact: true }).isVisible()
+        await page
+          .getByText(
+            v2
+              ? 'The same path is tested again after the fix.'
+              : 'The original path no longer holds.'
+          )
+          .isVisible()
       );
       await page.screenshot({
         path: 'test-results/production-home-dark-desktop.png',
         fullPage: true,
       });
       await page.screenshot({ path: 'test-results/production-hero-dark-desktop.png' });
-      await page.getByRole('combobox', { name: 'Color theme' }).selectOption('light');
+      await setTheme('light');
       await page.setViewportSize({ width: 390, height: 844 });
       await page.screenshot({
         path: 'test-results/production-home-light-mobile.png',
@@ -101,7 +123,7 @@ try {
       });
       await page.screenshot({ path: 'test-results/production-hero-light-mobile.png' });
       await page
-        .locator('.xa-boundary-map')
+        .locator(v2 ? 'figure:has(.ap-stepper)' : '.xa-boundary-map')
         .screenshot({ path: 'test-results/production-diagram-light-mobile.png' });
       await page.setViewportSize({ width: 390, height: 844 });
       await page.goto(base);
@@ -158,7 +180,7 @@ try {
             0,
             `${route} server render failed`
           );
-          await page.getByRole('combobox', { name: 'Color theme' }).selectOption(theme);
+          await setTheme(theme);
           const result = await new AxeBuilder({ page })
             .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
             .analyze();

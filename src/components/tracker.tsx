@@ -1,13 +1,26 @@
 'use client';
-import { useEffect } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { usePathname } from 'next/navigation';
+import { choiceFrom, CONSENT_CHANGED } from '@/lib/consent';
+import { track } from '@/lib/track';
+import { trafficSource } from '@/lib/traffic-source';
 import type { ButtonEvent } from './v2/button';
 /** Click events a data-event attribute may send; anything else is ignored. */
 const TRACKED_EVENTS = new Set<string>(['booking_click'] satisfies ButtonEvent[]);
 export function AnalyticsTracker() {
   const path = usePathname();
+  // document.referrer stays the same during in-site navigation, so only the first view uses it.
+  const landed = useRef(false);
+  // Statistics start the moment a visitor accepts, and stop when they reject (src/lib/track.ts).
+  const [allowed, setAllowed] = useState(false);
   useEffect(() => {
-    if (new URLSearchParams(window.location.search).get('preview') === 'true') return;
+    const read = () => setAllowed(choiceFrom(document.cookie) === 'yes');
+    read();
+    window.addEventListener(CONSENT_CHANGED, read);
+    return () => window.removeEventListener(CONSENT_CHANGED, read);
+  }, []);
+  useEffect(() => {
+    if (!allowed) return;
     const event =
       path === '/sample-report'
         ? 'sample_report_view'
@@ -20,31 +33,23 @@ export function AnalyticsTracker() {
               : path.startsWith('/careers')
                 ? 'careers_view'
                 : 'page_view';
-    fetch('/api/events', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ event, path }),
-      keepalive: true,
-    }).catch(() => {});
-  }, [path]);
+    const source = landed.current
+      ? undefined
+      : trafficSource(document.referrer, window.location.hostname, window.location.search);
+    landed.current = true;
+    track(event, path, source);
+  }, [path, allowed]);
   useEffect(() => {
-    const track = (e: MouseEvent) => {
-      if (new URLSearchParams(window.location.search).get('preview') === 'true') return;
-      const send = (event: string) =>
-        fetch('/api/events', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ event, path: window.location.pathname }),
-          keepalive: true,
-        }).catch(() => {});
+    const onClick = (e: MouseEvent) => {
+      const send = (event: string) => track(event, window.location.pathname);
       // Server-rendered v2 buttons declare their event in data-event (src/components/v2/button.tsx).
       const declared = (e.target as Element).closest('[data-event]')?.getAttribute('data-event');
       if (declared && TRACKED_EVENTS.has(declared)) send(declared);
       const link = (e.target as Element).closest('a');
       if (link?.getAttribute('href') === '/assessment') send('cta_used');
     };
-    document.addEventListener('click', track);
-    return () => document.removeEventListener('click', track);
+    document.addEventListener('click', onClick);
+    return () => document.removeEventListener('click', onClick);
   }, []);
   return null;
 }

@@ -8,7 +8,9 @@ import { PublicHeader, PublicFooter } from '@/components/public-shell';
 import { listRecords, siteSettings, isDemo } from '@/lib/server';
 import { AnalyticsTracker } from '@/components/tracker';
 import { WebAnalytics } from '@/components/web-analytics';
-import { headers } from 'next/headers';
+import { cookies, headers } from 'next/headers';
+import { CookieBanner } from '@/components/cookie-consent';
+import { CONSENT_COOKIE, readChoice } from '@/lib/consent';
 import { siteOrigin } from '@/lib/seo';
 import { designV2 } from '@/lib/design';
 import { Interactions } from '@/components/v2/interactions';
@@ -37,6 +39,7 @@ export default async function PublicLayout({ children }: { children: React.React
     listRecords('service_categories', true),
   ]);
   const nonce = (await headers()).get('x-nonce') || undefined;
+  const cookieChoice = readChoice((await cookies()).get(CONSENT_COOKIE)?.value);
   const now = new Date().toISOString().slice(0, 10);
   const seo = (await listRecords('seo', true))[0]?.data || {};
   // One origin for canonicals, sitemap and JSON-LD (siteOrigin normalizes the configured URL).
@@ -65,6 +68,8 @@ export default async function PublicLayout({ children }: { children: React.React
                 '@type': 'ProfessionalService',
                 '@id': `${origin}/#organization`,
                 name: settings.company || 'Xarmoured',
+                ...(settings.legal_name ? { legalName: settings.legal_name } : {}),
+                ...(settings.phone ? { telephone: settings.phone } : {}),
                 url: origin,
                 logo: `${origin}/logo.png`,
                 ...(seo.organization ? { description: seo.organization } : {}),
@@ -80,7 +85,13 @@ export default async function PublicLayout({ children }: { children: React.React
                     }
                   : {}),
                 ...(settings.country
-                  ? { address: { '@type': 'PostalAddress', addressCountry: settings.country } }
+                  ? {
+                      address: {
+                        '@type': 'PostalAddress',
+                        addressCountry: settings.country,
+                        ...(settings.address ? { streetAddress: settings.address } : {}),
+                      },
+                    }
                   : {}),
                 knowsAbout: [
                   'Web application penetration testing',
@@ -108,9 +119,11 @@ export default async function PublicLayout({ children }: { children: React.React
                   : {}),
                 sameAs: [
                   settings.linkedin,
-                  settings.github,
+                  settings.facebook,
+                  settings.instagram,
                   settings.twitter,
                   settings.youtube,
+                  settings.github,
                 ].filter(Boolean),
               },
               {
@@ -143,7 +156,7 @@ export default async function PublicLayout({ children }: { children: React.React
         <div className="announcement">
           {banner.data.message}{' '}
           {banner.data.destination && (
-            <a href={banner.data.destination}>{banner.data.cta || 'Learn more'} →</a>
+            <a href={banner.data.destination}>{banner.data.cta || 'Read the announcement'} →</a>
           )}
         </div>
       )}
@@ -154,6 +167,7 @@ export default async function PublicLayout({ children }: { children: React.React
         <PublicFooter settings={settings} links={links} services={services} />
       )}
       {designV2 && <Interactions />}
+      <CookieBanner initial={cookieChoice} />
       <AnalyticsTracker />
       <WebAnalytics />
     </div>

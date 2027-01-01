@@ -50,8 +50,7 @@ export function ContentOrder({
   return (
     <div className="content-order">
       <p>
-        Drag to arrange the public display order, or use the arrow buttons. Changes are saved
-        together.
+        Drag into the order visitors should see, or use the arrows. Then choose “Save order”.
       </p>
       <Reorder.Group axis="y" values={rows} onReorder={setRows}>
         {rows.map((r, i) => (
