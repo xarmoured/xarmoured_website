@@ -177,7 +177,7 @@ Search engines and assistants rank a new company by what other trusted sites say
 4. **Security community:** submit genuine write-ups to newsletters and aggregators (for example tl;dr sec, or relevant subreddits where self-posts are allowed), and talk at local OWASP chapter meetings. Only where the content fits the venue.
 5. **Directory profiles with real information:** Clutch, GoodFirms, G2 (services) and Crunchbase. Reviews only from real clients who agree to them.
 6. **Google Business Profile** only if there is a real address or a defined service area that complies with Google's guidelines. Otherwise skip it.
-7. **Open-source tooling** on `github.com/xarmoured`, with READMEs that link back, if the team builds tools.
+7. **Open-source tooling** on `github.com/xarmoured-Tech`, with READMEs that link back, if the team builds tools.
 
 ## Homepage
 
