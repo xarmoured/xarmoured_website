@@ -1491,12 +1491,15 @@ dialog[open] {
 
 /* Cookie banner and consent box (docs/compliance.md). Shared by both designs. Both buttons look the
    same on purpose: rejecting must be as easy as accepting. */
+/* Sticky, not fixed: at the end of the page it has its own space, so it never covers the footer.
+   The scroll padding keeps a focused field or link above it. */
+html:has(.xa-cookie-banner) {
+  scroll-padding-bottom: 260px;
+}
 .xa-cookie-banner {
-  position: fixed;
+  position: sticky;
   z-index: 60;
-  right: 0;
   bottom: 0;
-  left: 0;
   display: flex;
   flex-wrap: wrap;
   gap: 16px 32px;
