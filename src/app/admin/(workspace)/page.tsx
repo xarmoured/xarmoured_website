@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { after } from 'next/server';
 import {
   AlertTriangle,
   ArrowUpRight,
@@ -13,10 +14,12 @@ import {
 import { listRecords, requireUser, siteSettings, dashboardCounts } from '@/lib/server';
 import { can, type RecordData } from '@/lib/modules';
 import { daysUntil } from '@/lib/admin-ui';
+import { purgeExpired } from '@/lib/retention';
 import { Status } from '@/components/ui';
 import { Reveal } from '@/components/motion';
 export default async function Dashboard() {
   const user = await requireUser();
+  after(purgeExpired);
   const read = async (m: string): Promise<RecordData[]> =>
     can(user.role, `${m}:read`) ? listRecords(m) : [];
   const [leads, applications, jobs, research, pages, activity, settings, services, reports] =

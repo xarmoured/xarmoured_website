@@ -2181,3 +2181,19 @@
   border-color: var(--signal);
   color: var(--signal-text);
 }
+.public-site[data-design='v2'] .v2-page .public-form .xa-consent label {
+  flex-wrap: nowrap;
+  gap: 12px;
+  font-weight: 400;
+}
+.public-site[data-design='v2'] .v2-page .public-form .xa-consent input[type='checkbox'] {
+  flex: 0 0 24px;
+  width: 24px;
+  min-height: 24px;
+  accent-color: var(--verify);
+}
+.public-site[data-design='v2'] .v2-video-note {
+  margin: var(--space-3) 0 0;
+  color: var(--ink-2);
+  font-size: var(--text-small);
+}

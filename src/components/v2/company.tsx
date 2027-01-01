@@ -58,7 +58,7 @@ export function AboutV2({
   const summary =
     page?.data.summary ||
     settings.description ||
-    'Xarmoured tests web applications, APIs and Android apps by hand, publishes research after vendors fix what it finds, and builds Protocol, its own security engineering platform.';
+    'Xarmoured tests web applications, APIs and Android apps by hand, publishes the research it reports to vendors, and builds Protocol, its own security engineering platform.';
   return (
     <div className="v2-page">
       <section className="v2-block v2-page-top" aria-labelledby="about-title">
@@ -124,7 +124,12 @@ export function AboutV2({
                     {webLink(r.data.photo) && (
                       // Team photos are CMS URLs on other hosts; next/image needs each host configured.
                       // eslint-disable-next-line @next/next/no-img-element
-                      <img src={webLink(r.data.photo)} alt="" width="96" height="96" />
+                      <img
+                        src={webLink(r.data.photo)}
+                        alt={`Photo of ${r.title}`}
+                        width="96"
+                        height="96"
+                      />
                     )}
                     <h3>{r.title}</h3>
                     {r.data.role && <p className="v2-team-role">{r.data.role}</p>}

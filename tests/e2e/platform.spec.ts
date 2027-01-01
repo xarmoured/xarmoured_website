@@ -42,6 +42,7 @@ test.describe.serial('Owner workflows in explicitly isolated development demo', 
       mimeType: 'application/pdf',
       buffer: Buffer.from('%PDF-1.4\nDemo resume for browser testing only.\n%%EOF'),
     });
+    await page.getByRole('checkbox', { name: /I agree to Xarmoured/ }).check();
     await page.getByRole('button', { name: applyButton }).click();
     await expect(page.getByRole('heading', { name: 'Application received.' })).toBeVisible();
     await page.goto('/admin/applications');
@@ -71,6 +72,7 @@ test.describe.serial('Owner workflows in explicitly isolated development demo', 
     await page
       .getByLabel('What would you like tested or discussed?')
       .selectOption('API Security Testing');
+    await page.getByRole('checkbox', { name: /I agree to Xarmoured/ }).check();
     await page.getByRole('button', { name: v2 ? 'Send request' : 'Request an assessment' }).click();
     await expect(
       page.getByRole('heading', { name: v2 ? 'Request received.' : 'Let’s start a conversation.' })
@@ -85,6 +87,14 @@ test.describe.serial('Owner workflows in explicitly isolated development demo', 
     await expect(
       page.getByText('Private scoping note from browser test.', { exact: true })
     ).toBeVisible();
+    await page.getByRole('button', { name: 'Erase personal data', exact: true }).click();
+    const dialog = page.getByRole('dialog');
+    await dialog.getByLabel('Confirmation').fill('DELETE');
+    await dialog.getByRole('button', { name: 'Erase personal data', exact: true }).click();
+    await expect(page).toHaveURL(/\/admin\/leads$/);
+    await expect(page.getByRole('link').filter({ hasText: 'DEMO · Browser Company' })).toHaveCount(
+      0
+    );
   });
   test('blocks research publication before disclosure is public', async ({ page }) => {
     await page.goto('/admin/research/new');
