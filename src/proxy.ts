@@ -3,6 +3,7 @@ import { createServerClient } from '@supabase/ssr';
 import { findRedirect } from './lib/redirects';
 import { classifyPath, TOGGLEABLE_SECTIONS, type RouteIndex } from './lib/route-index';
 import { notFoundHtml } from './lib/not-found-html';
+import { analyticsCsp } from './lib/web-analytics';
 let routeIndex: { at: number; value: RouteIndex } | null = null;
 let inflight: Promise<RouteIndex | null> | null = null;
 /** Fetch the index; concurrent callers share one request. Returns null on any failure. */
@@ -61,12 +62,16 @@ async function routeVerdict(request: NextRequest): Promise<'ok' | 'missing'> {
 }
 export async function proxy(request: NextRequest) {
   const nonce = Buffer.from(crypto.randomUUID()).toString('base64');
+  const analytics = analyticsCsp(request.nextUrl.pathname);
   const csp =
     "default-src 'self'; script-src 'self' 'nonce-" +
     nonce +
     "' https://challenges.cloudflare.com" +
+    analytics.script +
     (process.env.NODE_ENV !== 'production' ? " 'unsafe-eval'" : '') +
-    "; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self' data:; connect-src 'self' https://*.supabase.co https://challenges.cloudflare.com; frame-src https://challenges.cloudflare.com https://www.youtube-nocookie.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'";
+    "; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self' data:; connect-src 'self' https://*.supabase.co https://challenges.cloudflare.com" +
+    analytics.connect +
+    "; frame-src https://challenges.cloudflare.com https://www.youtube-nocookie.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'";
   const requestHeaders = new Headers(request.headers);
   requestHeaders.set('x-nonce', nonce);
   requestHeaders.set('Content-Security-Policy', csp);

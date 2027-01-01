@@ -169,6 +169,8 @@ export function SubmissionForm({
   return (
     <form
       className="public-form"
+      // Keeps enquiry and application details out of Clarity session recordings.
+      data-clarity-mask="true"
       // A click before hydration would otherwise submit as GET and put personal details in the URL.
       method="post"
       ref={formRef}

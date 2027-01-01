@@ -7,6 +7,7 @@ import '@/styles/v2-motion.css';
 import { PublicHeader, PublicFooter } from '@/components/public-shell';
 import { listRecords, siteSettings, isDemo } from '@/lib/server';
 import { AnalyticsTracker } from '@/components/tracker';
+import { WebAnalytics } from '@/components/web-analytics';
 import { cookies, headers } from 'next/headers';
 import { CookieBanner } from '@/components/cookie-consent';
 import { CONSENT_COOKIE, readChoice } from '@/lib/consent';
@@ -168,6 +169,7 @@ export default async function PublicLayout({ children }: { children: React.React
       {designV2 && <Interactions />}
       <CookieBanner initial={cookieChoice} />
       <AnalyticsTracker />
+      <WebAnalytics />
     </div>
   );
 }

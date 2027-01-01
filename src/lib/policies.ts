@@ -1,7 +1,8 @@
 // The four legal pages. They live in code, not the CMS, because they describe what the code does:
 // change them together with the forms, statistics or retention (docs/compliance.md). Business details
 // come from Admin > Settings, and a missing detail is left out rather than invented.
-import { KEEP_MONTHS } from './consent';
+import { CONSENT_COOKIE, KEEP_MONTHS } from './consent';
+import { analyticsTools, clarityId, gaId } from './web-analytics';
 
 type Fields = Record<string, any>;
 export const POLICY_SLUGS = ['privacy', 'cookies', 'terms', 'refunds'] as const;
@@ -28,6 +29,31 @@ export const POLICY_META: Record<PolicySlug, { title: string; summary: string }>
     summary: 'When you can cancel an engagement, and what you get back.',
   },
 };
+
+// The outside analytics tools are described only while they are switched on (src/lib/web-analytics.ts).
+const toolsCollect = analyticsTools.length
+  ? `\n- **When you accept visit statistics, through ${analyticsTools.join(' and ')}:** pages viewed, clicks, scrolling, device and browser details, approximate location and a random visitor number kept in a cookie.${
+      clarityId
+        ? ' Microsoft Clarity also records how the page is used, so that we can replay it. What you type in our forms is hidden from these recordings.'
+        : ''
+    }`
+  : '';
+const toolsProcess = [
+  gaId &&
+    '\n- **Google Analytics**, run by Google, measures visits only if you accept statistics. It receives your internet address.',
+  clarityId &&
+    '\n- **Microsoft Clarity**, run by Microsoft, records visits only if you accept statistics. It receives your internet address.',
+]
+  .filter(Boolean)
+  .join('');
+const toolsCookies = analyticsTools.length
+  ? `We count page visits with our own tool, which sets no extra cookie. We also use ${analyticsTools.join(' and ')}, with advertising features off. Until you accept, none of them loads, and nothing is sent or recorded.
+${gaId ? '\n- **_ga** and **_ga_…** let Google Analytics recognise a returning browser. They last up to 2 years.' : ''}${
+      clarityId
+        ? '\n- **_clck** (up to 1 year) and **_clsk** (1 day) let Microsoft Clarity recognise a browser and join its page views into one recording.'
+        : ''
+    }`
+  : 'We count page visits with our own tool, not an outside analytics company. It sets no extra cookie. Until you accept, nothing is sent or recorded.';
 
 const line = (v: unknown) =>
   String(v || '')
@@ -66,7 +92,7 @@ You can read this website without telling us who you are. We collect personal da
 
 - **When you request an assessment:** your name, work email, what you want tested and, if you add them, your company, website, timeline and notes. We use them to reply, agree a scope and prepare a proposal.
 - **When you apply for a role:** your name, email, introduction, resume and, if you add them, your profile links. We use them to consider your application.
-- **When you accept visit statistics:** the page opened, the kind of website you came from, such as a search engine, and a few actions, such as starting a form. We do not store your name, internet address or a visitor number with them.
+- **When you accept visit statistics:** the page opened, the kind of website you came from, such as a search engine, and a few actions, such as starting a form. Our own counter does not store your name, internet address or a visitor number with them.${toolsCollect}
 - **When you send a form or sign in:** a scrambled code made from your internet address, used to stop spam and break-in attempts. We clear it automatically.
 
 We rely on your consent for forms and statistics. Please do not send passwords, secrets, identity numbers, bank details or health information.
@@ -79,7 +105,7 @@ We do not sell personal data or use it for advertising. These companies process 
 - **Supabase** stores form submissions and resumes.
 - **Cloudflare Turnstile** checks that a form is sent by a person. It loads only on pages with a form and receives technical details such as your internet address and browser.
 - **Resend** delivers our emails, including the confirmation you receive.
-- **YouTube**, run by Google, receives your internet address only if you press play on a video.
+- **YouTube**, run by Google, receives your internet address only if you press play on a video.${toolsProcess}
 
 Some of them may keep data outside India, where Indian law allows it.
 
@@ -127,14 +153,14 @@ We put changes on this page with a new date. If we want to use your data for som
 
 const cookies = () => `## Always on
 
-- **xa-consent** remembers whether you accepted or rejected visit statistics. It lasts 180 days.
+- **${CONSENT_COOKIE}** remembers whether you accepted or rejected visit statistics. It lasts 180 days.
 - **xa-theme** remembers the light or dark theme if you choose one. It stays in your browser and is never sent to us.
 - **Sign-in cookies** keep our own team signed in to the admin area. Visitors never get them.
 - **Cloudflare Turnstile** may store what it needs to check that a form is sent by a person, only on pages with a form.
 
 ## Only if you accept
 
-We count page visits with our own tool, not an outside analytics company. It sets no extra cookie. Until you accept, nothing is sent or recorded.
+${toolsCookies}
 
 ## Videos
 
@@ -142,7 +168,7 @@ Our videos are on YouTube. Nothing is requested from YouTube by your browser unt
 
 ## Change your mind
 
-Choose “Cookie settings” at the bottom of any page. If you reject, counting stops straight away.
+Choose “Cookie settings” at the bottom of any page. If you reject, counting stops straight away.${analyticsTools.length ? ' The page reloads without the outside tools, and their cookies are removed.' : ''}
 
 ## Other websites
 

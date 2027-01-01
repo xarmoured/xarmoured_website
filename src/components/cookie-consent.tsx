@@ -4,6 +4,7 @@
 import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
 import { CONSENT_CHANGED, CONSENT_COOKIE, OPEN_CONSENT, type CookieChoice } from '@/lib/consent';
+import { analyticsTools, clarityId } from '@/lib/web-analytics';
 
 export function CookieBanner({ initial }: { initial: CookieChoice }) {
   const [choice, setChoice] = useState<CookieChoice>(initial);
@@ -35,6 +36,10 @@ export function CookieBanner({ initial }: { initial: CookieChoice }) {
         <h2 id="cookie-title">May we count your visit?</h2>
         <p>
           If you accept, we record which pages are opened and what kind of site visitors came from.
+          {analyticsTools.length > 0 &&
+            ` ${analyticsTools.join(' and ')} will also measure your visit using cookies${
+              clarityId ? ', including a recording of clicks and scrolling' : ''
+            }.`}{' '}
           No advertising, and no tracking on other websites. It stays off unless you accept. If you
           are under 18, please reject. <Link href="/cookies">Read the cookie policy</Link>
         </p>
