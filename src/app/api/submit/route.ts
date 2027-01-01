@@ -1,4 +1,6 @@
-import { NextResponse } from 'next/server';
+import { after, NextResponse } from 'next/server';
+import { CONSENT_TEXT, CONSENT_VERSION } from '@/lib/consent';
+import { purgeExpired } from '@/lib/retention';
 import { applicationSchema, leadSchema } from '@/lib/modules';
 import {
   demoChange,
@@ -52,7 +54,13 @@ export async function POST(req: Request) {
         { error: parsed.error.issues[0].message, fields: parsed.error.flatten() },
         { status: 422 }
       );
-    const data: Record<string, any> = parsed.data;
+    const { consent: _agreed, ...answers } = parsed.data;
+    const data: Record<string, any> = {
+      ...answers,
+      consent_at: new Date().toISOString(),
+      consent_text: CONSENT_TEXT[type as keyof typeof CONSENT_TEXT],
+      consent_version: CONSENT_VERSION,
+    };
     const settings = await siteSettings();
     if (module === 'leads' && settings.assessment_enabled === false)
       throw new Error('Assessment requests are currently paused.');
@@ -152,6 +160,7 @@ export async function POST(req: Request) {
         `Reference: ${ref}\nReview securely at ${process.env.NEXT_PUBLIC_SITE_URL || new URL(req.url).origin}/admin/${module}/${id}`,
         id
       );
+    after(purgeExpired);
     return NextResponse.json({
       ok: true,
       reference: ref,

@@ -147,7 +147,11 @@ const guides: Record<string, Record<string, Guide>> = {
     careers_email: { hidden: true },
     founder_website: { hidden: true },
     sales_cta: { hidden: true },
-    phone: { hidden: true },
+    registration: { help: 'For example the CIN. Shown in the footer and on the legal pages.' },
+    address: { help: 'Full postal address with PIN code. Shown in the footer and legal pages.' },
+    phone: { help: 'Shown in the footer and on the legal pages. Leave empty to hide it.' },
+    privacy_contact: { help: 'Who answers privacy questions. Shown on the legal pages.' },
+    privacy_email: { help: 'Where people ask to see or erase their data.' },
     sales_email: { label: 'Contact email', help: 'Shown on the website for enquiries.' },
     security_email: {
       label: 'Security contact email',

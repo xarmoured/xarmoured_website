@@ -68,7 +68,12 @@ describe('Publication and validation', () => {
     ).toBe(false);
   });
   it('accepts a lead without a company and with several targets', () => {
-    const base = { name: 'Ada Lovelace', email: 'ada@example.com', services: 'API testing' };
+    const base = {
+      consent: 'yes',
+      name: 'Ada Lovelace',
+      email: 'ada@example.com',
+      services: 'API testing',
+    };
     const empty = leadSchema.safeParse({ ...base, company: '', target_type: [] });
     expect(empty.success).toBe(true);
     expect(empty.data?.company).toBeUndefined();

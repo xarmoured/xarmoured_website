@@ -3,6 +3,8 @@ import { useState, useEffect, useRef } from 'react';
 import { Turnstile } from './turnstile';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
+import { CONSENT_ERROR, CONSENT_TEXT } from '@/lib/consent';
+import { track } from '@/lib/track';
 import { leadSchema, applicationSchema, TARGET_TYPES_V2 } from '@/lib/forms';
 import { ArrowRight, CheckCircle2, Upload } from 'lucide-react';
 export function SubmissionForm({
@@ -32,6 +34,8 @@ export function SubmissionForm({
     name: 'Enter your name.',
     email: 'Enter a work email address, like name@company.com.',
     services: 'Choose what you would like tested or discussed.',
+    introduction: 'Write at least 20 characters about yourself and your work.',
+    consent: CONSENT_ERROR,
   };
   const [result, setResult] = useState<any>(null);
   const [error, setError] = useState('');
@@ -48,19 +52,9 @@ export function SubmissionForm({
   });
   const started = useRef(false);
   function trackStart() {
-    if (
-      type !== 'assessment' ||
-      started.current ||
-      new URLSearchParams(window.location.search).get('preview') === 'true'
-    )
-      return;
+    if (type !== 'assessment' || started.current) return;
     started.current = true;
-    fetch('/api/events', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ event: 'assessment_start', path: '/assessment' }),
-      keepalive: true,
-    }).catch(() => {});
+    track('assessment_start', '/assessment');
   }
   async function submit() {
     setError('');
@@ -162,7 +156,6 @@ export function SubmissionForm({
                 name: 'name',
                 email: 'email',
                 company: 'organization',
-                role: 'organization-title',
               } as Record<string, string>
             )[key]
           }
@@ -210,15 +203,9 @@ export function SubmissionForm({
         {type === 'assessment' ? (
           <>
             {input('company', v2 ? 'Company (optional)' : 'Company')}
-            {input('role', 'Your role')}
-            {input('website', 'Website', 'url')}
+            {input('website', 'Website (optional)', 'url')}
           </>
-        ) : (
-          <>
-            {input('phone', 'Phone (optional)')}
-            {input('experience', 'Experience')}
-          </>
-        )}
+        ) : null}
       </div>
       {type === 'assessment' ? (
         <>
@@ -246,7 +233,7 @@ export function SubmissionForm({
             </span>
           </label>
           <div className="form-grid">
-            {input('timeline', 'Preferred timeline')}
+            {input('timeline', 'Preferred timeline (optional)')}
             {v2 ? (
               <fieldset className="v2-check-group">
                 <legend>What should we test?</legend>
@@ -271,56 +258,16 @@ export function SubmissionForm({
               </label>
             )}
           </div>
-          <details className="xa-scope-details">
-            <summary>
-              Add technical scope (optional)<span aria-hidden="true">+</span>
-            </summary>
-            <div className="form-grid">
-              <label>
-                Authenticated testing
-                <select {...register('authenticated')}>
-                  <option value="">Select…</option>
-                  {['Yes', 'No', 'Unsure'].map((x) => (
-                    <option key={x}>{x}</option>
-                  ))}
-                </select>
-              </label>
-              <label>
-                Testing environment
-                <select {...register('environment_type')}>
-                  <option value="">Select…</option>
-                  {['Production', 'Staging', 'Both', 'Unsure'].map((x) => (
-                    <option key={x}>{x}</option>
-                  ))}
-                </select>
-              </label>
-              <label>
-                Retest required?
-                <select {...register('retest')}>
-                  <option value="">Select…</option>
-                  {['Yes', 'No', 'Discuss during scoping'].map((x) => (
-                    <option key={x}>{x}</option>
-                  ))}
-                </select>
-              </label>
-              {input('compliance', 'Compliance requirements')}
-              {input('application_count', 'Number of applications', 'number')}
-              {input('roles', 'User roles')}
-            </div>
-          </details>
-          {input('environment', 'Environment / scope', 'textarea')}
-          {input('message', 'Anything else we should know?', 'textarea')}
+          {input('message', 'Anything else we should know? (optional)', 'textarea')}
         </>
       ) : (
         <>
           <div className="form-grid">
-            {input('github', 'GitHub', 'url')}
-            {input('linkedin', 'LinkedIn', 'url')}
+            {input('github', 'GitHub (optional)', 'url')}
+            {input('linkedin', 'LinkedIn (optional)', 'url')}
           </div>
-          {input('portfolio', 'Portfolio', 'url')}
-          {input('introduction', 'Introduce yourself', 'textarea', true)}
-          {input('why', 'Why Xarmoured?', 'textarea')}
-          {input('research', 'Security research / relevant work', 'textarea')}
+          {input('portfolio', 'Portfolio (optional)', 'url')}
+          {input('introduction', 'Introduce yourself and your relevant work', 'textarea', true)}
           <label className="upload-area">
             <Upload size={24} />
             <strong>Resume · PDF, up to 5 MB</strong>
@@ -329,6 +276,29 @@ export function SubmissionForm({
           </label>
         </>
       )}
+      <div className="xa-consent">
+        <label>
+          <input
+            type="checkbox"
+            value="yes"
+            {...register('consent')}
+            id="field-consent"
+            aria-invalid={!!errors.consent}
+            aria-describedby={errors.consent ? 'error-consent consent-note' : 'consent-note'}
+          />
+          <span>
+            {CONSENT_TEXT[type]}
+            <span className="accent"> *</span>
+          </span>
+        </label>
+        <span id="error-consent" className="error-text">
+          {errorText('consent')}
+        </span>
+        <p id="consent-note" className="form-privacy">
+          You can withdraw this at any time. See our <a href="/privacy">privacy policy</a>. Please
+          don’t include secrets or passwords.
+        </p>
+      </div>
       {process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY && !demo && (
         <Turnstile retry={retry} nonce={nonce} />
       )}
@@ -351,10 +321,6 @@ export function SubmissionForm({
           <ArrowRight size={17} />
         </button>
       )}
-      <p className="form-privacy">
-        By submitting, you agree to our <a href="/privacy">privacy notice</a>. Please don’t include
-        secrets or sensitive system credentials.
-      </p>
     </form>
   );
 }

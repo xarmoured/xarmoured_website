@@ -1,4 +1,5 @@
 import { INDEXNOW_KEY } from './indexnow';
+import { POLICY_SLUGS } from './policies';
 /**
  * Public route validity, used by the proxy to return a real HTTP 404.
  *
@@ -65,8 +66,7 @@ const CODE_ROUTES = new Set([
   'methodology',
   'about',
   'sample-report',
-  'privacy',
-  'terms',
+  ...POLICY_SLUGS,
   'labs',
   'faq',
 ]);

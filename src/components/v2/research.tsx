@@ -90,8 +90,8 @@ export function ResearchIndexV2({
         <div className="v2-wrap">
           {breadcrumbs}
           <SectionHead id="research-title" level={1} title="Research">
-            Vulnerabilities reported to vendors and published after a fix. Each advisory names its
-            researcher.
+            Vulnerabilities reported to vendors. Each advisory says whether a fix exists and names
+            its researcher.
           </SectionHead>
           {items.length ? (
             <>

@@ -195,8 +195,8 @@ export function HomeV2({
               id="research-title"
               title={oneLine(h.research_heading, 'Published research.')}
             >
-              Vulnerabilities reported to vendors and published after a fix. Each advisory names its
-              researcher.
+              Vulnerabilities reported to vendors. Each advisory says whether a fix exists and names
+              its researcher.
             </SectionHead>
             <IndexList items={researchItems} label="Recent research" />
             <p className="v2-after">
